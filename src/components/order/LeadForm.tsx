@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import {
   budgets,
   categories,
@@ -74,6 +74,13 @@ function isoDay(offset: number) {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${m}-${day}`;
+}
+
+const noSubscribe = () => () => {};
+
+/** today + offset as yyyy-mm-dd on the client; "" on the server / prerender. */
+function useClientDay(offset: number) {
+  return useSyncExternalStore(noSubscribe, () => isoDay(offset), () => "");
 }
 
 function prettyDate(iso: string) {
@@ -155,8 +162,9 @@ export function LeadForm({
   const [sentUrl, setSentUrl] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [minDate] = useState(() => isoDay(1));
-  const [soonDate] = useState(() => isoDay(3));
+  // Read "today" only in the browser — never during the static prerender.
+  const minDate = useClientDay(1);
+  const soonDate = useClientDay(3);
 
   function set<K extends keyof LeadState>(k: K, v: LeadState[K]) {
     const next = { ...s, [k]: v };
@@ -354,7 +362,7 @@ export function LeadForm({
               htmlFor={`${uid}date`}
               error={errors.date}
               hint={
-                s.date && s.date < soonDate
+                s.date && soonDate && s.date < soonDate
                   ? "Short notice — we’ll confirm availability on WhatsApp."
                   : "We recommend ordering 3–5 days ahead (2 weeks for tiered cakes)."
               }
@@ -362,7 +370,7 @@ export function LeadForm({
               <input
                 id={`${uid}date`}
                 type="date"
-                min={minDate}
+                min={minDate || undefined}
                 value={s.date}
                 onChange={(e) => set("date", e.target.value)}
                 aria-invalid={!!errors.date}
