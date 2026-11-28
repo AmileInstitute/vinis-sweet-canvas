@@ -1,0 +1,524 @@
+"use client";
+
+import Image from "next/image";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  budgets,
+  categories,
+  flavours,
+  occasions,
+  products,
+  servingOptions,
+  tierOptions,
+  timeSlots,
+  whatsappLink,
+} from "@/lib/site";
+import { tints } from "@/lib/tints";
+import { Cake, ChevronDown, MapPin, Sparkle, Truck, WhatsApp } from "../icons";
+import { Checkbox, Chips, Field, OptionCards, Select, fieldClass } from "./fields";
+
+export type Mode = "order" | "custom";
+
+export type LeadState = {
+  mode: Mode;
+  productId: string;
+  servings: string;
+  cakeMessage: string;
+  occasion: string;
+  tiers: string;
+  flavour: string;
+  design: string;
+  budget: string;
+  hasPhoto: boolean;
+  date: string;
+  slot: string;
+  method: "Delivery" | "Collection";
+  address: string;
+  town: string;
+  eircode: string;
+  name: string;
+  phone: string;
+  notes: string;
+  promo: string;
+};
+
+export const emptyLead: LeadState = {
+  mode: "order",
+  productId: products[0].id,
+  servings: "8–10",
+  cakeMessage: "",
+  occasion: "Birthday",
+  tiers: "1 tier",
+  flavour: flavours[0],
+  design: "",
+  budget: "",
+  hasPhoto: false,
+  date: "",
+  slot: "Afternoon",
+  method: "Delivery",
+  address: "",
+  town: "",
+  eircode: "",
+  name: "",
+  phone: "",
+  notes: "",
+  promo: "",
+};
+
+type Errors = Partial<Record<keyof LeadState, string>>;
+
+/** yyyy-mm-dd for today + offset days, in the visitor's local time. */
+function isoDay(offset: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+function prettyDate(iso: string) {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString("en-IE", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function validate(s: LeadState): Errors {
+  const e: Errors = {};
+  if (s.mode === "custom" && s.design.trim().length < 5) e.design = "Describe your idea in a few words";
+  if (!s.date) e.date = "Choose the date you need it";
+  if (s.method === "Delivery" && !s.address.trim()) e.address = "Where should we deliver?";
+  if (s.method === "Delivery" && !s.town.trim()) e.town = "Add your town or area";
+  if (!s.name.trim()) e.name = "Please tell us your name";
+  if (s.phone.replace(/\D/g, "").length < 7) e.phone = "Please enter a valid phone number";
+  return e;
+}
+
+/** The WhatsApp message Vini receives. */
+export function buildMessage(s: LeadState) {
+  const L: string[] = [];
+  const add = (t: string | false | undefined) => t && L.push(t);
+  const gap = () => L.push("");
+  const slot = timeSlots.find((t) => t.id === s.slot);
+
+  if (s.mode === "order") {
+    const p = products.find((x) => x.id === s.productId) ?? products[0];
+    add("🎂 *New cake order* — Vini’s Sweet Canvas");
+    gap();
+    add(`*Cake:* ${p.name} (from €${p.price}${p.unit ? ` / ${p.unit}` : ""})`);
+    add(`*Serves:* ${s.servings} people`);
+    add(s.cakeMessage.trim() && `*Message on cake:* “${s.cakeMessage.trim()}”`);
+  } else {
+    add("✨ *Custom cake request* — Vini’s Sweet Canvas");
+    gap();
+    add(`*Occasion:* ${s.occasion}`);
+    add(`*Design idea:* ${s.design.trim()}`);
+    add(`*Flavour:* ${s.flavour}`);
+    add(`*Size:* ${s.tiers}, serves ${s.servings} people`);
+    add(s.budget && `*Budget:* ${s.budget}`);
+    add(s.cakeMessage.trim() && `*Message on cake:* “${s.cakeMessage.trim()}”`);
+    add(s.hasPhoto && "📸 I have inspiration photos — sending them next.");
+  }
+
+  gap();
+  add(`📅 *When:* ${prettyDate(s.date)} · ${s.slot}${slot ? ` (${slot.hint})` : ""}`);
+  if (s.method === "Delivery") {
+    const where = [s.address.trim(), s.town.trim(), s.eircode.trim().toUpperCase()].filter(Boolean).join(", ");
+    add(`🚚 *Delivery to:* ${where}`);
+  } else {
+    add("🏠 *Collection* from Co. Meath");
+  }
+
+  gap();
+  add(`👤 *Name:* ${s.name.trim()}`);
+  add(`📞 *Phone:* ${s.phone.trim()}`);
+  add(s.notes.trim() && `📝 *Notes / allergies:* ${s.notes.trim()}`);
+  add(s.promo.trim() && `🏷️ *Promo code:* ${s.promo.trim().toUpperCase()}`);
+  return L.join("\n");
+}
+
+export function LeadForm({
+  initial = emptyLead,
+  variant,
+  onDraft,
+}: {
+  initial?: LeadState;
+  variant: "sheet" | "inline";
+  onDraft?: (s: LeadState) => void;
+}) {
+  const sheet = variant === "sheet";
+  const uid = useId();
+  const [s, setS] = useState(initial);
+  const [errors, setErrors] = useState<Errors>({});
+  const [sentUrl, setSentUrl] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [minDate] = useState(() => isoDay(1));
+  const [soonDate] = useState(() => isoDay(3));
+
+  function set<K extends keyof LeadState>(k: K, v: LeadState[K]) {
+    const next = { ...s, [k]: v };
+    setS(next);
+    onDraft?.(next);
+    if (errors[k]) setErrors({ ...errors, [k]: undefined });
+  }
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const errs = validate(s);
+    setErrors(errs);
+    const first = Object.keys(errs)[0];
+    if (first) {
+      const el = formRef.current?.querySelector<HTMLElement>(`[data-field="${first}"]`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
+      return;
+    }
+    const url = whatsappLink(buildMessage(s));
+    window.open(url, "_blank", "noopener,noreferrer");
+    setSentUrl(url);
+  }
+
+  const product = products.find((p) => p.id === s.productId) ?? products[0];
+  const isOrder = s.mode === "order";
+
+  if (sentUrl) {
+    return (
+      <div className={`flex flex-col items-center text-center motion-safe:animate-[fadeUp_.5s_ease_both] ${sheet ? "px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-6" : "py-8"}`}>
+        <span className="grid size-16 place-items-center rounded-full bg-[#25D366]/12 text-[#1da851] ring-8 ring-[#25D366]/5">
+          <WhatsApp className="size-8" />
+        </span>
+        <h3 className="mt-5 font-serif text-[1.7rem] leading-tight text-ink">Almost there!</h3>
+        <p className="mt-2 max-w-xs text-[0.92rem] leading-relaxed text-ink-soft">
+          WhatsApp has opened with your {isOrder ? "order" : "request"} filled in. Just tap{" "}
+          <span className="font-semibold text-ink">Send</span> and Vini will reply shortly.
+        </p>
+        <a
+          href={sentUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-shine mt-6 inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-full bg-[#1da851] px-6 py-3.5 text-[0.88rem] font-medium text-white shadow-[0_14px_30px_-14px_rgb(29_168_81/0.8)] transition active:scale-[0.98]"
+        >
+          <WhatsApp className="size-5" />
+          Open WhatsApp again
+        </a>
+        <button
+          type="button"
+          onClick={() => setSentUrl(null)}
+          className="mt-3 rounded-full px-4 py-2 text-[0.84rem] font-medium text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+        >
+          Edit my details
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form ref={formRef} noValidate onSubmit={onSubmit} className={sheet ? "flex min-h-0 flex-1 flex-col" : ""}>
+      {/* Order / Custom tabs */}
+      <div className={sheet ? "px-5 pb-3 sm:px-7" : "mb-6"}>
+        <div role="tablist" aria-label="Type of order" className="relative grid grid-cols-2 rounded-full bg-blush-50 p-1 ring-1 ring-ink/[0.05]">
+          <span
+            aria-hidden
+            className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-ink shadow-[0_8px_20px_-10px_rgb(44_33_36/0.7)] transition-transform duration-500 ease-[cubic-bezier(.2,.75,.2,1)] ${
+              isOrder ? "" : "translate-x-full"
+            }`}
+          />
+          {(
+            [
+              ["order", "Order a cake", <Cake key="i" className="size-[1.05rem]" />],
+              ["custom", "Custom design", <Sparkle key="i" className="size-[1.05rem]" />],
+            ] as const
+          ).map(([id, text, icon]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={s.mode === id}
+              onClick={() => {
+                set("mode", id);
+                scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className={`relative z-10 flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[0.84rem] font-medium tracking-wide transition-colors duration-300 active:scale-[0.97] ${
+                s.mode === id ? "text-cream" : "text-ink-soft hover:text-ink"
+              }`}
+            >
+              {icon}
+              {text}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div
+        ref={scrollRef}
+        className={sheet ? "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 sm:px-7" : ""}
+      >
+        {/* 1 — the cake */}
+        <Section n={1} title={isOrder ? "Your cake" : "Your dream cake"}>
+          {isOrder ? (
+            <>
+              <div
+                data-field="productId"
+                className={`relative flex items-center gap-3 rounded-2xl ${tints[product.tint]} p-2.5 pr-3 ring-1 ring-ink/[0.05] transition has-focus-visible:ring-4 has-focus-visible:ring-blush-200`}
+              >
+                <div className="relative size-[68px] shrink-0">
+                  <Image src={product.image} alt="" fill sizes="68px" className="product-shadow object-contain object-bottom" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-serif text-[1.08rem] leading-tight text-ink">{product.name}</p>
+                  <p className="mt-0.5 line-clamp-1 text-[0.74rem] text-ink-muted">{product.description}</p>
+                  <p className="mt-1 text-[0.78rem] text-ink-muted">
+                    from <span className="font-serif text-[1.05rem] text-ink">€{product.price}</span>
+                    {product.unit && <span> / {product.unit}</span>}
+                  </p>
+                </div>
+                <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/85 px-2.5 py-1.5 text-[0.72rem] font-medium text-ink shadow-soft">
+                  Change
+                  <ChevronDown className="size-3.5" />
+                </span>
+                {/* Real select stretched over the card: native picker on phones */}
+                <select
+                  aria-label="Choose your cake"
+                  value={s.productId}
+                  onChange={(e) => set("productId", e.target.value)}
+                  className="absolute inset-0 cursor-pointer appearance-none opacity-0"
+                >
+                  {categories.map((c) => (
+                    <optgroup key={c.id} label={c.label}>
+                      {products
+                        .filter((p) => p.category === c.id)
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} — from €{p.price}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </div>
+              <Chips name="servings" label="How many people?" options={servingOptions} value={s.servings} onChange={(v) => set("servings", v)} />
+            </>
+          ) : (
+            <>
+              <Chips name="occasion" label="What’s the occasion?" options={occasions} value={s.occasion} onChange={(v) => set("occasion", v)} />
+              <div data-field="design">
+                <Field label="Describe your design" htmlFor={`${uid}design`} error={errors.design} hint="Theme, colours, decorations, toppers — the more detail, the better.">
+                  <textarea
+                    id={`${uid}design`}
+                    rows={3}
+                    value={s.design}
+                    onChange={(e) => set("design", e.target.value)}
+                    aria-invalid={!!errors.design}
+                    placeholder="e.g. Pastel unicorn theme, pink & gold, name on top"
+                    className={`${fieldClass} resize-none`}
+                  />
+                </Field>
+              </div>
+              <Field label="Flavour" htmlFor={`${uid}flavour`}>
+                <Select id={`${uid}flavour`} value={s.flavour} onChange={(e) => set("flavour", e.target.value)}>
+                  {flavours.map((f) => (
+                    <option key={f}>{f}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Chips name="tiers" label="Tiers" options={tierOptions} value={s.tiers} onChange={(v) => set("tiers", v)} />
+              <Chips name="servings" label="How many people?" options={servingOptions} value={s.servings} onChange={(v) => set("servings", v)} />
+              <Chips name="budget" label="Budget" optional options={budgets} value={s.budget} onChange={(v) => set("budget", v)} />
+            </>
+          )}
+          <Field label="Message on the cake" htmlFor={`${uid}cakeMessage`} optional hint="Up to 40 characters.">
+            <input
+              id={`${uid}cakeMessage`}
+              maxLength={40}
+              value={s.cakeMessage}
+              onChange={(e) => set("cakeMessage", e.target.value)}
+              placeholder="Happy Birthday Aoife!"
+              className={fieldClass}
+            />
+          </Field>
+          {!isOrder && (
+            <Checkbox checked={s.hasPhoto} onChange={(v) => set("hasPhoto", v)}>
+              I have inspiration photos — I’ll send them in the WhatsApp chat.
+            </Checkbox>
+          )}
+        </Section>
+
+        {/* 2 — when & where */}
+        <Section n={2} title="When & where">
+          <div data-field="date">
+            <Field
+              label="Date needed"
+              htmlFor={`${uid}date`}
+              error={errors.date}
+              hint={
+                s.date && s.date < soonDate
+                  ? "Short notice — we’ll confirm availability on WhatsApp."
+                  : "We recommend ordering 3–5 days ahead (2 weeks for tiered cakes)."
+              }
+            >
+              <input
+                id={`${uid}date`}
+                type="date"
+                min={minDate}
+                value={s.date}
+                onChange={(e) => set("date", e.target.value)}
+                aria-invalid={!!errors.date}
+                className={`${fieldClass} min-h-[3.1rem] [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-date-and-time-value]:text-left`}
+              />
+            </Field>
+          </div>
+          <OptionCards
+            name="slot"
+            label="Preferred time"
+            cols={3}
+            compact
+            value={s.slot}
+            onChange={(v) => set("slot", v)}
+            options={timeSlots.map((t) => ({ id: t.id, title: t.id, hint: t.hint }))}
+          />
+          <OptionCards
+            name="method"
+            label="Delivery or collection?"
+            value={s.method}
+            onChange={(v) => set("method", v as LeadState["method"])}
+            options={[
+              { id: "Delivery", title: "Delivery", hint: "Dublin & Meath · free over €60", icon: <Truck className="size-5" /> },
+              { id: "Collection", title: "Collection", hint: "From our kitchen in Co. Meath", icon: <MapPin className="size-5" /> },
+            ]}
+          />
+          {s.method === "Delivery" && (
+            <div className="grid grid-cols-2 gap-3 motion-safe:animate-[fadeUp_.4s_ease_both]">
+              <div data-field="address" className="col-span-2">
+                <Field label="Delivery address" htmlFor={`${uid}address`} error={errors.address}>
+                  <input
+                    id={`${uid}address`}
+                    autoComplete="street-address"
+                    value={s.address}
+                    onChange={(e) => set("address", e.target.value)}
+                    aria-invalid={!!errors.address}
+                    placeholder="House no., street"
+                    className={fieldClass}
+                  />
+                </Field>
+              </div>
+              <div data-field="town">
+                <Field label="Town / area" htmlFor={`${uid}town`} error={errors.town}>
+                  <input
+                    id={`${uid}town`}
+                    autoComplete="address-level2"
+                    value={s.town}
+                    onChange={(e) => set("town", e.target.value)}
+                    aria-invalid={!!errors.town}
+                    placeholder="Navan"
+                    className={fieldClass}
+                  />
+                </Field>
+              </div>
+              <Field label="Eircode" htmlFor={`${uid}eircode`} optional>
+                <input
+                  id={`${uid}eircode`}
+                  autoComplete="postal-code"
+                  value={s.eircode}
+                  onChange={(e) => set("eircode", e.target.value.toUpperCase())}
+                  placeholder="C15 X2Y3"
+                  maxLength={8}
+                  className={`${fieldClass} uppercase placeholder:normal-case`}
+                />
+              </Field>
+            </div>
+          )}
+        </Section>
+
+        {/* 3 — contact */}
+        <Section n={3} title="Your details">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div data-field="name">
+              <Field label="Your name" htmlFor={`${uid}lead-name`} error={errors.name}>
+                <input
+                  id={`${uid}lead-name`}
+                  autoComplete="name"
+                  value={s.name}
+                  onChange={(e) => set("name", e.target.value)}
+                  aria-invalid={!!errors.name}
+                  placeholder="Jane Murphy"
+                  className={fieldClass}
+                />
+              </Field>
+            </div>
+            <div data-field="phone">
+              <Field label="Phone" htmlFor={`${uid}lead-phone`} error={errors.phone}>
+                <input
+                  id={`${uid}lead-phone`}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={s.phone}
+                  onChange={(e) => set("phone", e.target.value)}
+                  aria-invalid={!!errors.phone}
+                  placeholder="+353 ..."
+                  className={fieldClass}
+                />
+              </Field>
+            </div>
+          </div>
+          <Field label="Allergies or anything else?" htmlFor={`${uid}notes`} optional>
+            <textarea
+              id={`${uid}notes`}
+              rows={2}
+              value={s.notes}
+              onChange={(e) => set("notes", e.target.value)}
+              placeholder="Nut allergy, candles, delivery instructions…"
+              className={`${fieldClass} resize-none`}
+            />
+          </Field>
+          <Field label="Promo code" htmlFor={`${uid}promo`} optional>
+            <input
+              id={`${uid}promo`}
+              value={s.promo}
+              onChange={(e) => set("promo", e.target.value.toUpperCase())}
+              placeholder="MERRY15 or HELLO10"
+              className={`${fieldClass} font-mono tracking-[0.12em] placeholder:font-sans placeholder:tracking-normal`}
+            />
+          </Field>
+        </Section>
+      </div>
+
+      {/* Submit */}
+      <div
+        className={
+          sheet
+            ? "border-t border-ink/[0.06] bg-porcelain px-5 pb-[calc(0.85rem+env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-5"
+            : "mt-7"
+        }
+      >
+        <button
+          type="submit"
+          className="btn-shine flex w-full items-center justify-center gap-2.5 rounded-full bg-ink px-6 py-4 text-[0.9rem] font-medium tracking-wide text-cream shadow-[0_14px_30px_-14px_rgb(44_33_36/0.6)] transition duration-300 hover:bg-berry-600 active:scale-[0.98]"
+        >
+          <WhatsApp className="size-5 text-[#25D366]" />
+          Send {isOrder ? "order" : "request"} on WhatsApp
+        </button>
+        <p className="mt-2 text-center text-[0.72rem] text-ink-muted">
+          Opens WhatsApp with everything filled in — just tap Send. We never share your details.
+        </p>
+      </div>
+    </form>
+  );
+}
+
+function Section({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <section className="mt-7 first:mt-1">
+      <h3 className="mb-3.5 flex items-center gap-2.5 font-serif text-[1.18rem] text-ink">
+        <span className="grid size-6 place-items-center rounded-full bg-blush-100 font-sans text-[0.72rem] font-semibold text-berry-700">
+          {n}
+        </span>
+        {title}
+      </h3>
+      <div className="space-y-4">{children}</div>
+    </section>
+  );
+}
