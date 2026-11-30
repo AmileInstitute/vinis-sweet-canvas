@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { categories, products, type CategoryId, type Product } from "@/lib/site";
+import { FLAVOUR_COUNT, categories, flavourNames, products, type CategoryId, type Product } from "@/lib/site";
 import { tints } from "@/lib/tints";
 import { OrderButton } from "./order/OrderButton";
 import { Reveal } from "./Reveal";
@@ -40,6 +40,19 @@ export function Collection() {
             }
             intro="Every cake is baked fresh to order, 100% eggless and finished by hand. Choose a favourite or let us design something just for you."
           />
+          {/* The rule the whole menu hangs on: design and flavour are chosen separately */}
+          <Reveal delay={200}>
+            <a
+              href="#flavours"
+              className="group mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[0.78rem] text-ink-soft shadow-soft ring-1 ring-ink/[0.05] transition hover:-translate-y-0.5 hover:text-ink sm:mt-6 sm:px-5 sm:text-[0.86rem]"
+            >
+              <Sparkle className="size-3.5 shrink-0 text-berry-600 transition-transform duration-700 group-hover:rotate-90" />
+              <span>
+                Every design is available in <strong className="font-medium text-ink">all {FLAVOUR_COUNT} flavours</strong>
+              </span>
+              <ArrowRight className="size-3.5 shrink-0 rotate-90 opacity-60" />
+            </a>
+          </Reveal>
         </div>
 
         {/* Category chips — stick under the header on phones */}
@@ -93,13 +106,46 @@ export function Collection() {
             </Reveal>
           ))}
           {filter === "all" && (
-            <Reveal variant="scale" delay={120} className="col-span-2 h-full sm:col-span-1">
+            <Reveal variant="scale" delay={120} className="col-span-2 h-full">
               <CustomCard />
             </Reveal>
           )}
         </div>
+
+        <FlavourPanel />
       </div>
     </section>
+  );
+}
+
+/** All 16 flavours, with the note that any design can be made in any of them. */
+function FlavourPanel() {
+  return (
+    <Reveal delay={100}>
+      <div
+        id="flavours"
+        className="mt-6 scroll-mt-[120px] rounded-[1.25rem] bg-white px-5 py-7 text-center shadow-soft ring-1 ring-ink/[0.04] sm:mt-10 sm:rounded-[1.75rem] sm:px-10 sm:py-10"
+      >
+        <p className="text-[0.7rem] font-medium uppercase tracking-[0.22em] text-berry-600">Our flavours</p>
+        <h3 className="mt-2 font-serif text-[1.7rem] leading-tight text-ink sm:text-[2.3rem]">
+          Any design, <em className="text-berry-600">any of {FLAVOUR_COUNT} flavours</em>
+        </h3>
+        <p className="mx-auto mt-2 max-w-md text-[0.86rem] leading-relaxed text-ink-soft sm:mt-3 sm:text-[0.95rem]">
+          Each cake above is shown in one flavour, but every design can be made in any of the flavours below. Just pick
+          your favourite when you order.
+        </p>
+        <ul className="mx-auto mt-5 flex max-w-3xl flex-wrap justify-center gap-2 sm:mt-7 sm:gap-2.5">
+          {flavourNames.map((f) => (
+            <li
+              key={f}
+              className="rounded-full border border-ink/10 bg-porcelain px-3.5 py-1.5 font-serif text-[0.95rem] text-ink sm:px-4 sm:text-[1.05rem]"
+            >
+              {f}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Reveal>
   );
 }
 
@@ -139,12 +185,12 @@ function ProductCard({ product: p }: { product: Product }) {
             {p.description}
           </span>
           <span className="mt-auto flex items-end justify-between gap-2 pt-3 sm:pt-5">
-            <span className="leading-none text-ink">
-              <span className="block text-[0.66rem] text-ink-muted sm:mr-1 sm:inline sm:text-sm">
-                from{p.unit && <span className="sm:hidden"> · {p.unit}</span>}
+            <span className="flex items-center gap-1.5 text-[0.7rem] leading-tight text-ink-muted sm:text-[0.8rem]">
+              <Sparkle className="size-3 shrink-0 text-berry-600/70 sm:size-3.5" />
+              <span>
+                <span className="hidden sm:inline">In all </span>
+                {FLAVOUR_COUNT} flavours
               </span>
-              <span className="font-serif text-[1.3rem] sm:text-2xl">€{p.price}</span>
-              {p.unit && <span className="ml-1 hidden text-xs text-ink-muted sm:inline">/ {p.unit}</span>}
             </span>
             {/* Phones: round add button */}
             <span

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { heroProducts } from "@/lib/site";
+import { FLAVOUR_COUNT, heroProducts } from "@/lib/site";
 import { OrderButton } from "./order/OrderButton";
 import { useOrder } from "./order/OrderContext";
 import { ArrowLeft, ArrowRight, WhatsApp } from "./icons";
@@ -160,8 +160,10 @@ export function Hero() {
             <p className="font-serif text-[1.6rem] leading-tight text-ink sm:text-[2.1rem]">{current.name}</p>
             <p className="mt-1 text-[0.82rem] text-ink-soft sm:mt-1.5 sm:text-sm">
               <span className="font-serif italic">{current.note}</span>
-              <span className="mx-2.5 text-ink/25">·</span>
-              from €{current.price}
+              <span className="hidden sm:inline">
+                <span className="mx-2.5 text-ink/25">·</span>
+                any design, all {FLAVOUR_COUNT} flavours
+              </span>
             </p>
           </div>
 

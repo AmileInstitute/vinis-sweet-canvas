@@ -23,8 +23,8 @@ export function Story() {
               <div className="absolute inset-x-[9%] bottom-[12%] aspect-square transition-transform duration-[1.1s] ease-[cubic-bezier(.2,.75,.2,1)] group-hover:-translate-y-3 group-hover:scale-[1.04]">
                 <span className="contact-shadow absolute inset-x-[8%] -bottom-[3%] h-[10%]" />
                 <Image
-                  src="/images/products/rasmalai-cake.png"
-                  alt="Rasmalai cake with saffron cream, pistachios and rose petals"
+                  src="/images/cakes/red-velvet.png"
+                  alt="Vini’s red velvet fresh cream cake with cream petals and red velvet crumb"
                   fill
                   sizes="(max-width: 1024px) 80vw, 440px"
                   className="product-shadow object-contain object-bottom"

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { policyList } from "@/lib/policies";
 import { categories, site, whatsappLink } from "@/lib/site";
 import { Logo } from "./Logo";
 import { OrderButton } from "./order/OrderButton";
@@ -27,7 +29,7 @@ export function Footer() {
           </Reveal>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-8 py-9 sm:gap-12 sm:py-16 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 py-9 sm:gap-12 sm:py-16 lg:grid-cols-[1.3fr_0.9fr_0.9fr_1.1fr_1.1fr]">
           <div className="col-span-2 sm:col-span-1">
             <Logo tone="light" />
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-cream/60">
@@ -55,14 +57,23 @@ export function Footer() {
             </div>
           </div>
 
-          <FooterCol title="Cakes" links={categories.map((c) => ({ label: c.label, href: "#cakes" }))} />
+          <FooterCol title="Cakes" links={categories.map((c) => ({ label: c.label, href: "/#cakes" }))} />
           <FooterCol
             title="Explore"
             links={[
-              { label: "Offers", href: "#offers" },
-              { label: "Our story", href: "#story" },
-              { label: "Client love", href: "#story" },
-              { label: "FAQ", href: "#faq" },
+              { label: "Offers", href: "/#offers" },
+              { label: "Our story", href: "/#story" },
+              { label: "Client love", href: "/#story" },
+              { label: "FAQ", href: "/#faq" },
+            ]}
+          />
+          <FooterCol
+            title="Policies"
+            className="col-span-2 sm:col-span-1"
+            listClassName="grid grid-cols-2 gap-x-6 gap-y-1 sm:block sm:space-y-3"
+            links={[
+              ...policyList.map((p) => ({ label: p.label, href: `/${p.slug}` })),
+              { label: "All policies", href: "/policies" },
             ]}
           />
           <div className="col-span-2 sm:col-span-1">
@@ -101,16 +112,26 @@ export function Footer() {
   );
 }
 
-function FooterCol({ title, links }: { title: string; links: { label: string; href: string }[] }) {
+function FooterCol({
+  title,
+  links,
+  className,
+  listClassName = "space-y-1 sm:space-y-3",
+}: {
+  title: string;
+  links: { label: string; href: string }[];
+  className?: string;
+  listClassName?: string;
+}) {
   return (
-    <div>
+    <div className={className}>
       <h3 className="font-serif text-lg italic text-blush-200">{title}</h3>
-      <ul className="mt-2 space-y-1 text-sm text-cream/80 sm:mt-5 sm:space-y-3">
+      <ul className={`mt-2 text-sm text-cream/80 sm:mt-5 ${listClassName}`}>
         {links.map((l) => (
           <li key={l.label}>
-            <a href={l.href} className="link-draw inline-block py-1 transition hover:text-cream sm:inline sm:py-0 sm:pb-0.5">
+            <Link href={l.href} className="link-draw inline-block py-1 transition hover:text-cream sm:inline sm:py-0 sm:pb-0.5">
               {l.label}
-            </a>
+            </Link>
           </li>
         ))}
       </ul>

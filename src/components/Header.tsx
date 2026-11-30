@@ -1,16 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "./Logo";
 import { Close, Menu, WhatsApp } from "./icons";
 import { OrderButton } from "./order/OrderButton";
 
 const nav = [
-  { href: "#cakes", label: "Cakes" },
-  { href: "#offers", label: "Offers" },
-  { href: "#story", label: "Our Story" },
-  { href: "#contact", label: "Contact" },
-  { href: "#faq", label: "FAQ" },
+  { href: "/#cakes", label: "Cakes" },
+  { href: "/#offers", label: "Offers" },
+  { href: "/#story", label: "Our Story" },
+  { href: "/#contact", label: "Contact" },
+  { href: "/#faq", label: "FAQ" },
 ];
 
 export function Header() {
@@ -26,6 +27,9 @@ export function Header() {
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
   }, [open]);
 
   return (
@@ -43,14 +47,14 @@ export function Header() {
 
         <nav aria-label="Main" className="hidden items-center gap-9 md:flex">
           {nav.map((item) => (
-            <a
+            <Link
               key={item.href}
               href={item.href}
               className="group relative text-[0.84rem] tracking-[0.02em] text-ink-soft transition-colors hover:text-ink"
             >
               {item.label}
               <span className="absolute -bottom-1.5 left-1/2 h-px w-0 -translate-x-1/2 bg-berry-500 transition-all duration-500 ease-[cubic-bezier(.2,.75,.2,1)] group-hover:w-full" />
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -81,14 +85,14 @@ export function Header() {
       >
         <nav aria-label="Mobile" className="flex h-[calc(100svh-60px)] flex-col overflow-y-auto px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-4">
           {nav.map((item) => (
-            <a
+            <Link
               key={item.href}
               href={item.href}
               onClick={() => setOpen(false)}
               className="border-b border-ink/8 py-3.5 font-serif text-[1.75rem] text-ink transition-[padding,color] duration-300 hover:pl-2 hover:text-berry-600 active:text-berry-600"
             >
               {item.label}
-            </a>
+            </Link>
           ))}
           <OrderButton
             onOpen={() => setOpen(false)}

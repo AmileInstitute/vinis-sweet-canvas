@@ -1,5 +1,6 @@
 import { faqs, whatsappLink } from "@/lib/site";
 import { Reveal } from "./Reveal";
+import { RichText } from "./policy/RichText";
 import { SectionHeading } from "./SectionHeading";
 import { Plus, WhatsApp } from "./icons";
 
@@ -40,7 +41,9 @@ export function Faq() {
                     <Plus className="size-4" />
                   </span>
                 </summary>
-                <p className="faq-answer max-w-2xl pb-4 pr-2 text-[0.88rem] sm:pb-6 sm:pr-12 sm:text-[0.97rem] leading-relaxed text-ink-soft">{f.a}</p>
+                <p className="faq-answer max-w-2xl pb-4 pr-2 text-[0.88rem] sm:pb-6 sm:pr-12 sm:text-[0.97rem] leading-relaxed text-ink-soft">
+                  <RichText text={f.a} />
+                </p>
               </details>
             </Reveal>
           ))}

@@ -19,7 +19,11 @@ const instrument = Instrument_Sans({
 });
 
 export const metadata: Metadata = {
-  title: `${site.name} — Fresh Cream Eggless Cakes in Dublin & Meath`,
+  metadataBase: new URL(site.url),
+  title: {
+    default: `${site.name} — Fresh Cream Eggless Cakes in Dublin & Meath`,
+    template: `%s | ${site.name}`,
+  },
   description: site.description,
   openGraph: {
     title: site.name,

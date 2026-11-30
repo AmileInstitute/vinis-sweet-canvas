@@ -9,20 +9,56 @@ export const site = {
   whatsappDisplay: "+353 89 422 1414",
   instagramHandle: "vinis_eggless_temptations",
   instagramUrl: "https://www.instagram.com/vinis_eggless_temptations/",
+  url: "https://viniscakestudio.ie",
+  /** Free delivery applies to selected areas in these counties. */
+  deliveryAreas: "Dublin and Co. Meath",
+  collectionPoints: ["Adamstown", "Rathmines", "Navan"],
 };
+
+/** "Adamstown, Rathmines or Navan" */
+const cp = site.collectionPoints;
+export const collectionPointsText =
+  cp.length > 1 ? `${cp.slice(0, -1).join(", ")} or ${cp[cp.length - 1]}` : cp[0];
 
 export function whatsappLink(message?: string) {
   const base = `https://wa.me/${site.whatsappNumber}`;
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
 
-export type CategoryId = "celebration" | "fusion" | "chocolate" | "treats";
+/** The 16 flavours Vini bakes. Every cake design on the site can be made in any of them. */
+export const flavourNames = [
+  "Vanilla",
+  "Oreo",
+  "Strawberry",
+  "Pineapple",
+  "Butterscotch",
+  "Ferrero Rocher",
+  "Nutella",
+  "Chocolate",
+  "Black Forest",
+  "White Forest",
+  "Red Velvet",
+  "Lotus Biscoff",
+  "Fresh Cream & Berries",
+  "Mango",
+  "Rasmalai",
+  "Gulab Jamun",
+] as const;
+
+export type Flavour = (typeof flavourNames)[number];
+
+export const FLAVOUR_COUNT = flavourNames.length;
+
+/** Shown wherever a design is picked: the design and the flavour are chosen separately. */
+export const anyFlavourNote = `Every design can be made in any of our ${FLAVOUR_COUNT} flavours.`;
+
+export type CategoryId = "classic" | "fruity" | "chocolate" | "fusion";
 
 export const categories: { id: CategoryId; label: string; blurb: string }[] = [
-  { id: "celebration", label: "Celebration", blurb: "Fresh cream classics for birthdays & big days" },
+  { id: "classic", label: "Timeless Classics", blurb: "The fresh cream favourites, done beautifully" },
+  { id: "fruity", label: "Fresh & Fruity", blurb: "Light, juicy and full of real fruit" },
+  { id: "chocolate", label: "Chocolate & Cookies", blurb: "Rich, glossy and deeply indulgent" },
   { id: "fusion", label: "Indian Fusion", blurb: "Mithai-inspired flavours, made into cake" },
-  { id: "chocolate", label: "Chocolate & Caramel", blurb: "Rich, glossy and deeply indulgent" },
-  { id: "treats", label: "Cupcakes & Bento", blurb: "Little treats, big smiles" },
 ];
 
 /** Card background tints — rotated so the grid feels curated, like a palette. */
@@ -31,193 +67,187 @@ export type Tint = "blush" | "rose" | "sage" | "butter" | "cocoa" | "cream";
 export type Product = {
   id: string;
   name: string;
+  /** The flavour this design is shown in. It can still be ordered in any of the 16. */
+  flavour: Flavour;
   description: string;
-  price: number;
-  unit?: string;
   image: string;
   category: CategoryId;
   tint: Tint;
   badge?: string;
 };
 
+/** One cake per flavour, in the client's own order. Photos are Vini's real cakes from Instagram. */
 export const products: Product[] = [
   {
-    id: "raspberry-cloud",
-    name: "Raspberry Cloud",
-    description: "Vanilla sponge, raspberry cream & fresh berries",
-    price: 45,
-    image: "/images/products/raspberry-cream.png",
-    category: "celebration",
-    tint: "blush",
-    badge: "Bestseller",
-  },
-  {
-    id: "strawberry-cream",
-    name: "Strawberry Fresh Cream",
-    description: "Light-as-air sponge with whipped cream & strawberries",
-    price: 40,
-    image: "/images/products/strawberry-cream.png",
-    category: "celebration",
-    tint: "rose",
-  },
-  {
-    id: "mango-delight",
-    name: "Mango Delight",
-    description: "Alphonso mango cream, glaze & fresh mango",
-    price: 42,
-    image: "/images/products/mango-delight.png",
-    category: "celebration",
-    tint: "butter",
-  },
-  {
-    id: "red-velvet",
-    name: "Red Velvet",
-    description: "Velvety cocoa sponge layered with cream cheese frosting",
-    price: 45,
-    image: "/images/products/red-velvet.png",
-    category: "celebration",
+    id: "vanilla",
+    name: "Vanilla",
+    flavour: "Vanilla",
+    description: "Soft vanilla sponge layered with light, fresh whipped cream",
+    image: "/images/cakes/vanilla.png",
+    category: "classic",
     tint: "cream",
   },
   {
-    id: "celebration-tier",
-    name: "Two-Tier Blossom",
-    description: "Ivory fresh cream tiers with a cascade of roses",
-    price: 120,
-    image: "/images/products/celebration-tier.png",
-    category: "celebration",
-    tint: "sage",
-    badge: "Made to order",
+    id: "oreo",
+    name: "Oreo",
+    flavour: "Oreo",
+    description: "Chocolate sponge, cookies & cream filling and crushed Oreo",
+    image: "/images/cakes/oreo.png",
+    category: "chocolate",
+    tint: "cocoa",
   },
   {
-    id: "rasmalai",
-    name: "Rasmalai Cake",
-    description: "Saffron cream, rasmalai, pistachio & rose",
-    price: 48,
-    image: "/images/products/rasmalai-cake.png",
-    category: "fusion",
-    tint: "butter",
-    badge: "Signature",
-  },
-  {
-    id: "pistachio-rose",
-    name: "Pistachio Rose",
-    description: "Pistachio cream, rose petals & a crunchy nut crown",
-    price: 48,
-    image: "/images/products/pistachio-rose.png",
-    category: "fusion",
-    tint: "sage",
-  },
-  {
-    id: "gulab-jamun",
-    name: "Gulab Jamun Cake",
-    description: "Cardamom cream, warm gulab jamun & silver leaf",
-    price: 48,
-    image: "/images/products/gulab-jamun-cake.png",
-    category: "fusion",
+    id: "strawberry",
+    name: "Strawberry",
+    flavour: "Strawberry",
+    description: "Vanilla sponge with strawberry cream and fresh strawberries",
+    image: "/images/cakes/strawberry.png",
+    category: "fruity",
     tint: "rose",
   },
   {
-    id: "chocolate-truffle",
-    name: "Belgian Chocolate Truffle",
-    description: "Dark chocolate sponge, ganache drip & gold leaf",
-    price: 45,
-    image: "/images/products/chocolate-truffle.png",
+    id: "pineapple",
+    name: "Pineapple",
+    flavour: "Pineapple",
+    description: "Pineapple-soaked sponge, fresh cream and juicy pineapple",
+    image: "/images/cakes/pineapple.png",
+    category: "fruity",
+    tint: "butter",
+  },
+  {
+    id: "butterscotch",
+    name: "Butterscotch",
+    flavour: "Butterscotch",
+    description: "Butterscotch cream, caramel sauce and crunchy praline",
+    image: "/images/cakes/butterscotch.png",
+    category: "classic",
+    tint: "butter",
+  },
+  {
+    id: "ferrero-rocher",
+    name: "Ferrero Rocher",
+    flavour: "Ferrero Rocher",
+    description: "Chocolate hazelnut cream, crunchy wafer and Ferrero Rocher",
+    image: "/images/cakes/ferrero-rocher.png",
     category: "chocolate",
     tint: "cocoa",
-    badge: "Bestseller",
+  },
+  {
+    id: "nutella",
+    name: "Nutella",
+    flavour: "Nutella",
+    description: "Chocolate sponge layered with smooth Nutella cream",
+    image: "/images/cakes/nutella.png",
+    category: "chocolate",
+    tint: "cream",
+  },
+  {
+    id: "chocolate",
+    name: "Chocolate",
+    flavour: "Chocolate",
+    description: "Rich chocolate sponge, silky chocolate cream and ganache",
+    image: "/images/cakes/chocolate.png",
+    category: "chocolate",
+    tint: "blush",
   },
   {
     id: "black-forest",
     name: "Black Forest",
-    description: "Chocolate sponge, whipped cream & glossy cherries",
-    price: 40,
-    image: "/images/products/black-forest.png",
-    category: "chocolate",
+    flavour: "Black Forest",
+    description: "Chocolate sponge, whipped cream, cherries and dark chocolate",
+    image: "/images/cakes/black-forest.png",
+    category: "classic",
     tint: "blush",
   },
   {
-    id: "biscoff",
-    name: "Biscoff Caramel",
-    description: "Cookie butter cream, caramel drip & biscuit crumb",
-    price: 46,
-    image: "/images/products/biscoff-cake.png",
+    id: "white-forest",
+    name: "White Forest",
+    flavour: "White Forest",
+    description: "Vanilla sponge, fresh cream, cherries and white chocolate",
+    image: "/images/cakes/white-forest.png",
+    category: "classic",
+    tint: "sage",
+  },
+  {
+    id: "red-velvet",
+    name: "Red Velvet",
+    flavour: "Red Velvet",
+    description: "Velvety red cocoa sponge, fresh cream and red velvet crumb",
+    image: "/images/cakes/red-velvet.png",
+    category: "classic",
+    tint: "rose",
+    badge: "Most loved",
+  },
+  {
+    id: "lotus-biscoff",
+    name: "Lotus Biscoff",
+    flavour: "Lotus Biscoff",
+    description: "Biscoff cookie butter cream, caramel drip and Lotus biscuits",
+    image: "/images/cakes/lotus-biscoff.png",
     category: "chocolate",
     tint: "butter",
   },
   {
-    id: "hazelnut",
-    name: "Hazelnut Praline",
-    description: "Milk chocolate cream, roasted hazelnuts & pralines",
-    price: 48,
-    image: "/images/products/hazelnut-rocher.png",
-    category: "chocolate",
-    tint: "cream",
-  },
-  {
-    id: "cupcakes",
-    name: "Cupcake Box",
-    description: "Six cupcakes in your choice of three flavours",
-    price: 18,
-    unit: "box of 6",
-    image: "/images/products/cupcakes-trio.png",
-    category: "treats",
-    tint: "rose",
-  },
-  {
-    id: "bento",
-    name: "Bento Cake",
-    description: "A little cake for one (or two), piped with love",
-    price: 22,
-    image: "/images/products/bento-cake.png",
-    category: "treats",
+    id: "fresh-cream-berries",
+    name: "Fresh Cream & Berries",
+    flavour: "Fresh Cream & Berries",
+    description: "Light sponge, fresh cream and a crown of mixed berries",
+    image: "/images/cakes/fresh-cream-berries.png",
+    category: "fruity",
     tint: "blush",
-    badge: "New",
+  },
+  {
+    id: "mango",
+    name: "Mango",
+    flavour: "Mango",
+    description: "Mango cream, fresh mango pieces and a glossy mango glaze",
+    image: "/images/cakes/mango.png",
+    category: "fruity",
+    tint: "butter",
+  },
+  {
+    id: "rasmalai",
+    name: "Rasmalai",
+    flavour: "Rasmalai",
+    description: "Saffron & cardamom cream, rasmalai, pistachios and rose",
+    image: "/images/cakes/rasmalai.png",
+    category: "fusion",
+    tint: "sage",
+    badge: "Signature",
+  },
+  {
+    id: "gulab-jamun",
+    name: "Gulab Jamun",
+    flavour: "Gulab Jamun",
+    description: "Cardamom cream with soft, syrupy gulab jamun",
+    image: "/images/cakes/gulab-jamun.png",
+    category: "fusion",
+    tint: "rose",
   },
 ];
 
 export const heroProducts = [
-  {
-    id: "raspberry-cloud",
-    name: "Raspberry Cloud",
-    note: "Our bestselling fresh cream cake",
-    price: 45,
-    image: "/images/products/raspberry-cream.png",
-  },
-  {
-    id: "chocolate-truffle",
-    name: "Belgian Chocolate Truffle",
-    note: "Glossy ganache, gold-leaf finish",
-    price: 45,
-    image: "/images/products/chocolate-truffle.png",
-  },
-  {
-    id: "pistachio-rose",
-    name: "Pistachio Rose",
-    note: "Delicate, floral & nutty",
-    price: 48,
-    image: "/images/products/pistachio-rose.png",
-  },
-];
+  { id: "red-velvet", note: "Our most-loved fresh cream cake" },
+  { id: "rasmalai", note: "Mithai-inspired, saffron & pistachio" },
+  { id: "ferrero-rocher", note: "Hazelnut, chocolate & crunch" },
+].map(({ id, note }) => {
+  const p = products.find((x) => x.id === id)!;
+  return { id, name: p.name, note, image: p.image };
+});
 
 /* ---------- Order form options ---------- */
-export const servingOptions = ["4–6", "8–10", "12–16", "20–30", "30+"];
+/** Cake sizes by weight, with a rough guide to how many it serves. */
+export const sizeOptions = [
+  { id: "0.5 kg", hint: "4–6 people" },
+  { id: "1 kg", hint: "8–10 people" },
+  { id: "1.5 kg", hint: "12–15 people" },
+  { id: "2 kg", hint: "16–20 people" },
+  { id: "3 kg", hint: "25–30 people" },
+  { id: "4 kg+", hint: "30+ people" },
+];
 export const occasions = ["Birthday", "Anniversary", "Wedding", "Baby shower", "Festival", "Corporate", "Other"];
 export const tierOptions = ["1 tier", "2 tiers", "3 tiers"];
-export const budgets = ["Under €50", "€50–80", "€80–120", "€120+", "Not sure"];
-export const flavours = [
-  "Help me choose",
-  "Vanilla & raspberry",
-  "Strawberry fresh cream",
-  "Mango",
-  "Red velvet",
-  "Rasmalai",
-  "Pistachio rose",
-  "Gulab jamun",
-  "Belgian chocolate",
-  "Black forest",
-  "Biscoff caramel",
-  "Hazelnut praline",
-];
+export const flavours = ["Help me choose", ...flavourNames];
 export const timeSlots = [
   { id: "Morning", hint: "10am – 12pm" },
   { id: "Afternoon", hint: "12pm – 4pm" },
@@ -235,15 +265,23 @@ export const faqs = [
   },
   {
     q: "Do you deliver, or is it collection only?",
-    a: "Collection is available in Co. Meath, and we deliver across Dublin and Co. Meath for a small fee depending on the distance. Delivery is free on orders over €60 in our local area.",
+    a: `Both. We offer free delivery to selected areas across ${site.deliveryAreas}, or you can collect from ${collectionPointsText}. A full Eircode is needed for every delivery. See our [Delivery & Collection Policy](/delivery-and-collection).`,
+  },
+  {
+    q: "How do I confirm my order?",
+    a: "Once we’ve agreed your cake details and quote, your order is confirmed as soon as full payment is received. Until then, your date isn’t reserved.",
+  },
+  {
+    q: "What if I need to change or cancel my order?",
+    a: "Let us know at least 72 hours before your delivery or collection time. Cancellations made within 72 hours are non-refundable, as preparation has usually begun. Full details are in our [Refund & Cancellation Policy](/refund-policy).",
   },
   {
     q: "Can you recreate a design I found online?",
-    a: "Absolutely. Send us your inspiration photo, the number of servings and your preferred flavour, and we’ll suggest the best way to bring it to life — with our own handcrafted touch.",
+    a: "Absolutely. Send us your inspiration photo, the size you need (in kg) and your preferred flavour, and we’ll suggest the best way to bring it to life — with our own handcrafted touch.",
   },
   {
     q: "Is your kitchen registered?",
-    a: "Yes, we are HSE notified and follow strict food safety and hygiene standards. Please tell us about any allergies when ordering — our kitchen does handle nuts, dairy and gluten.",
+    a: "Yes, we are HSE notified and follow strict food safety and hygiene standards. Please tell us about any allergies when ordering, as our kitchen handles milk, gluten, nuts and soya. See our [Allergen Information](/allergen-information).",
   },
   {
     q: "How should I store a fresh cream cake?",

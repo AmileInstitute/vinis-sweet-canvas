@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ComponentType, type SVGProps } from "react";
 import { Cake, Chat, Home, Tag, WhatsApp } from "./icons";
 import { OrderButton } from "./order/OrderButton";
@@ -7,18 +8,21 @@ import { OrderButton } from "./order/OrderButton";
 type Tab = { id: string; href: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>> };
 
 const left: Tab[] = [
-  { id: "top", href: "#top", label: "Home", icon: Home },
-  { id: "cakes", href: "#cakes", label: "Cakes", icon: Cake },
+  { id: "top", href: "/#top", label: "Home", icon: Home },
+  { id: "cakes", href: "/#cakes", label: "Cakes", icon: Cake },
 ];
 const right: Tab[] = [
-  { id: "offers", href: "#offers", label: "Offers", icon: Tag },
-  { id: "contact", href: "#contact", label: "Enquire", icon: Chat },
+  { id: "offers", href: "/#offers", label: "Offers", icon: Tag },
+  { id: "contact", href: "/#contact", label: "Enquire", icon: Chat },
 ];
 const watched = ["top", "offers", "cakes", "story", "contact", "faq"];
 
-/** App-style bottom navigation, phones only. */
-export function TabBar() {
-  const [active, setActive] = useState("top");
+/**
+ * App-style bottom navigation, phones only.
+ * `initial` is the highlighted tab before any home-page section is in view ("" for none).
+ */
+export function TabBar({ initial = "top" }: { initial?: string }) {
+  const [active, setActive] = useState(initial);
   const [typing, setTyping] = useState(false);
 
   // Highlight the section in the middle of the screen
@@ -54,7 +58,7 @@ export function TabBar() {
     const on = active === t.id;
     const Icon = t.icon;
     return (
-      <a
+      <Link
         key={t.id}
         href={t.href}
         aria-current={on ? "page" : undefined}
@@ -70,7 +74,7 @@ export function TabBar() {
           <Icon className="size-[1.35rem]" strokeWidth={on ? 1.9 : 1.5} />
         </span>
         {t.label}
-      </a>
+      </Link>
     );
   };
 

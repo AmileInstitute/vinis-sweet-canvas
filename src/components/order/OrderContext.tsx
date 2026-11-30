@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { products } from "@/lib/site";
 import { Close } from "../icons";
 import { LeadForm, emptyLead, type LeadState, type Mode } from "./LeadForm";
 
@@ -32,10 +33,13 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   const open = useCallback((o: OpenOptions = {}) => {
     lastFocus.current = document.activeElement as HTMLElement | null;
     const d = draft.current;
+    // Opening from a cake card pre-selects that design in the flavour it's shown in.
+    const picked = o.product ? products.find((x) => x.id === o.product) : undefined;
     const initial: LeadState = {
       ...d,
       mode: o.mode ?? (o.product ? "order" : d.mode),
       productId: o.product ?? d.productId,
+      flavour: picked ? picked.flavour : d.flavour,
       promo: o.promo ?? d.promo,
     };
     draft.current = initial;

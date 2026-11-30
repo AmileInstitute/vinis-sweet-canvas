@@ -1,20 +1,24 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import {
-  budgets,
+  FLAVOUR_COUNT,
+  anyFlavourNote,
   categories,
   flavours,
   occasions,
   products,
-  servingOptions,
+  collectionPointsText,
+  site,
+  sizeOptions,
   tierOptions,
   timeSlots,
   whatsappLink,
 } from "@/lib/site";
 import { tints } from "@/lib/tints";
-import { Cake, ChevronDown, MapPin, Sparkle, Truck, WhatsApp } from "../icons";
+import { Cake, ChevronDown, MapPin, Receipt, Sparkle, Truck, WhatsApp } from "../icons";
 import { Checkbox, Chips, Field, OptionCards, Select, fieldClass } from "./fields";
 
 export type Mode = "order" | "custom";
@@ -22,17 +26,19 @@ export type Mode = "order" | "custom";
 export type LeadState = {
   mode: Mode;
   productId: string;
-  servings: string;
-  cakeMessage: string;
+  /** Cake weight, e.g. "1 kg" — one of sizeOptions. */
+  size: string;
+  /** Free text: message on the cake or any custom request. */
+  customMessage: string;
   occasion: string;
   tiers: string;
   flavour: string;
   design: string;
-  budget: string;
   hasPhoto: boolean;
   date: string;
   slot: string;
   method: "Delivery" | "Collection";
+  collectionPoint: string;
   address: string;
   town: string;
   eircode: string;
@@ -45,17 +51,17 @@ export type LeadState = {
 export const emptyLead: LeadState = {
   mode: "order",
   productId: products[0].id,
-  servings: "8–10",
-  cakeMessage: "",
+  size: "1 kg",
+  customMessage: "",
   occasion: "Birthday",
   tiers: "1 tier",
   flavour: flavours[0],
   design: "",
-  budget: "",
   hasPhoto: false,
   date: "",
   slot: "Afternoon",
   method: "Delivery",
+  collectionPoint: "",
   address: "",
   town: "",
   eircode: "",
@@ -92,12 +98,18 @@ function prettyDate(iso: string) {
   });
 }
 
+/** Irish Eircode: routing key (A65, D6W…) + 4-character unique identifier. */
+const eircodeRe = /^[A-Z]\d[\dW]\s?[0-9A-Z]{4}$/;
+
 function validate(s: LeadState): Errors {
   const e: Errors = {};
   if (s.mode === "custom" && s.design.trim().length < 5) e.design = "Describe your idea in a few words";
   if (!s.date) e.date = "Choose the date you need it";
   if (s.method === "Delivery" && !s.address.trim()) e.address = "Where should we deliver?";
   if (s.method === "Delivery" && !s.town.trim()) e.town = "Add your town or area";
+  if (s.method === "Delivery" && !eircodeRe.test(s.eircode.trim().toUpperCase()))
+    e.eircode = s.eircode.trim() ? "Please check your Eircode, e.g. D15 X2Y3" : "Eircode is needed for delivery";
+  if (s.method === "Collection" && !s.collectionPoint) e.collectionPoint = "Choose a collection point";
   if (!s.name.trim()) e.name = "Please tell us your name";
   if (s.phone.replace(/\D/g, "").length < 7) e.phone = "Please enter a valid phone number";
   return e;
@@ -109,33 +121,40 @@ export function buildMessage(s: LeadState) {
   const add = (t: string | false | undefined) => t && L.push(t);
   const gap = () => L.push("");
   const slot = timeSlots.find((t) => t.id === s.slot);
+  const size = sizeOptions.find((o) => o.id === s.size);
+  const sizeLine = `${s.size}${size ? ` (serves ${size.hint})` : ""}`;
+  // Keep the customer's own line breaks, but drop empty lines so the chat stays tidy.
+  const custom = s.customMessage
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join("\n");
 
   if (s.mode === "order") {
     const p = products.find((x) => x.id === s.productId) ?? products[0];
     add("🎂 *New cake order* — Vini’s Sweet Canvas");
     gap();
-    add(`*Cake:* ${p.name} (from €${p.price}${p.unit ? ` / ${p.unit}` : ""})`);
-    add(`*Serves:* ${s.servings} people`);
-    add(s.cakeMessage.trim() && `*Message on cake:* “${s.cakeMessage.trim()}”`);
+    add(`*Cake design:* ${p.name}`);
+    add(`*Flavour:* ${s.flavour}`);
+    add(`*Size:* ${sizeLine}`);
   } else {
     add("✨ *Custom cake request* — Vini’s Sweet Canvas");
     gap();
     add(`*Occasion:* ${s.occasion}`);
     add(`*Design idea:* ${s.design.trim()}`);
     add(`*Flavour:* ${s.flavour}`);
-    add(`*Size:* ${s.tiers}, serves ${s.servings} people`);
-    add(s.budget && `*Budget:* ${s.budget}`);
-    add(s.cakeMessage.trim() && `*Message on cake:* “${s.cakeMessage.trim()}”`);
+    add(`*Size:* ${sizeLine} · ${s.tiers}`);
     add(s.hasPhoto && "📸 I have inspiration photos — sending them next.");
   }
+  add(custom && (custom.includes("\n") ? `*Custom message:*\n${custom}` : `*Custom message:* ${custom}`));
 
   gap();
-  add(`📅 *When:* ${prettyDate(s.date)} · ${s.slot}${slot ? ` (${slot.hint})` : ""}`);
+  add(`📅 *Date needed:* ${prettyDate(s.date)} · ${s.slot}${slot ? ` (${slot.hint})` : ""}`);
   if (s.method === "Delivery") {
     const where = [s.address.trim(), s.town.trim(), s.eircode.trim().toUpperCase()].filter(Boolean).join(", ");
     add(`🚚 *Delivery to:* ${where}`);
   } else {
-    add("🏠 *Collection* from Co. Meath");
+    add(`🏠 *Collection* from ${s.collectionPoint}`);
   }
 
   gap();
@@ -143,6 +162,8 @@ export function buildMessage(s: LeadState) {
   add(`📞 *Phone:* ${s.phone.trim()}`);
   add(s.notes.trim() && `📝 *Notes / allergies:* ${s.notes.trim()}`);
   add(s.promo.trim() && `🏷️ *Promo code:* ${s.promo.trim().toUpperCase()}`);
+  gap();
+  add("💳 *Payment:* 100% pre-payment to confirm the order");
   return L.join("\n");
 }
 
@@ -173,6 +194,14 @@ export function LeadForm({
     if (errors[k]) setErrors({ ...errors, [k]: undefined });
   }
 
+  /** Choosing another design switches the flavour to the one it's shown in; the visitor can still change it. */
+  function pickDesign(id: string) {
+    const p = products.find((x) => x.id === id);
+    const next = { ...s, productId: id, flavour: p ? p.flavour : s.flavour };
+    setS(next);
+    onDraft?.(next);
+  }
+
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const errs = validate(s);
@@ -191,6 +220,18 @@ export function LeadForm({
 
   const product = products.find((p) => p.id === s.productId) ?? products[0];
   const isOrder = s.mode === "order";
+
+  const sizeField = (
+    <OptionCards
+      name="size"
+      label="Cake size"
+      cols={3}
+      compact
+      value={s.size}
+      onChange={(v) => set("size", v)}
+      options={sizeOptions.map((o) => ({ id: o.id, title: o.id, hint: o.hint }))}
+    />
+  );
 
   if (sentUrl) {
     return (
@@ -278,10 +319,7 @@ export function LeadForm({
                 <div className="min-w-0 flex-1">
                   <p className="font-serif text-[1.08rem] leading-tight text-ink">{product.name}</p>
                   <p className="mt-0.5 line-clamp-1 text-[0.74rem] text-ink-muted">{product.description}</p>
-                  <p className="mt-1 text-[0.78rem] text-ink-muted">
-                    from <span className="font-serif text-[1.05rem] text-ink">€{product.price}</span>
-                    {product.unit && <span> / {product.unit}</span>}
-                  </p>
+                  <p className="mt-1 text-[0.72rem] text-ink-muted">Available in all {FLAVOUR_COUNT} flavours</p>
                 </div>
                 <span className="flex shrink-0 items-center gap-1 rounded-full bg-white/85 px-2.5 py-1.5 text-[0.72rem] font-medium text-ink shadow-soft">
                   Change
@@ -289,9 +327,9 @@ export function LeadForm({
                 </span>
                 {/* Real select stretched over the card: native picker on phones */}
                 <select
-                  aria-label="Choose your cake"
+                  aria-label="Choose your cake design"
                   value={s.productId}
-                  onChange={(e) => set("productId", e.target.value)}
+                  onChange={(e) => pickDesign(e.target.value)}
                   className="absolute inset-0 cursor-pointer appearance-none opacity-0"
                 >
                   {categories.map((c) => (
@@ -300,14 +338,21 @@ export function LeadForm({
                         .filter((p) => p.category === c.id)
                         .map((p) => (
                           <option key={p.id} value={p.id}>
-                            {p.name} — from €{p.price}
+                            {p.name}
                           </option>
                         ))}
                     </optgroup>
                   ))}
                 </select>
               </div>
-              <Chips name="servings" label="How many people?" options={servingOptions} value={s.servings} onChange={(v) => set("servings", v)} />
+              <Field label="Flavour" htmlFor={`${uid}orderFlavour`} hint={anyFlavourNote}>
+                <Select id={`${uid}orderFlavour`} value={s.flavour} onChange={(e) => set("flavour", e.target.value)}>
+                  {flavours.map((f) => (
+                    <option key={f}>{f}</option>
+                  ))}
+                </Select>
+              </Field>
+              {sizeField}
             </>
           ) : (
             <>
@@ -332,19 +377,24 @@ export function LeadForm({
                   ))}
                 </Select>
               </Field>
+              {sizeField}
               <Chips name="tiers" label="Tiers" options={tierOptions} value={s.tiers} onChange={(v) => set("tiers", v)} />
-              <Chips name="servings" label="How many people?" options={servingOptions} value={s.servings} onChange={(v) => set("servings", v)} />
-              <Chips name="budget" label="Budget" optional options={budgets} value={s.budget} onChange={(v) => set("budget", v)} />
             </>
           )}
-          <Field label="Message on the cake" htmlFor={`${uid}cakeMessage`} optional hint="Up to 40 characters.">
-            <input
-              id={`${uid}cakeMessage`}
-              maxLength={40}
-              value={s.cakeMessage}
-              onChange={(e) => set("cakeMessage", e.target.value)}
-              placeholder="Happy Birthday Aoife!"
-              className={fieldClass}
+          <Field
+            label="Custom message"
+            htmlFor={`${uid}customMessage`}
+            optional
+            hint="The message on your cake, or anything you’d like changed — colours, a topper, a theme."
+          >
+            <textarea
+              id={`${uid}customMessage`}
+              rows={3}
+              maxLength={300}
+              value={s.customMessage}
+              onChange={(e) => set("customMessage", e.target.value)}
+              placeholder={"“Happy Birthday Aoife” on the cake\nPink & gold colours, a number 5 topper"}
+              className={`${fieldClass} resize-none`}
             />
           </Field>
           {!isOrder && (
@@ -393,10 +443,24 @@ export function LeadForm({
             value={s.method}
             onChange={(v) => set("method", v as LeadState["method"])}
             options={[
-              { id: "Delivery", title: "Delivery", hint: "Dublin & Meath · free over €60", icon: <Truck className="size-5" /> },
-              { id: "Collection", title: "Collection", hint: "From our kitchen in Co. Meath", icon: <MapPin className="size-5" /> },
+              { id: "Delivery", title: "Delivery", hint: "Free to selected areas in Dublin & Meath", icon: <Truck className="size-5" /> },
+              { id: "Collection", title: "Collection", hint: collectionPointsText, icon: <MapPin className="size-5" /> },
             ]}
           />
+          {s.method === "Collection" && (
+            <div data-field="collectionPoint" className="motion-safe:animate-[fadeUp_.4s_ease_both]">
+              <OptionCards
+                name="collectionPoint"
+                label="Collection point"
+                cols={3}
+                compact
+                value={s.collectionPoint}
+                onChange={(v) => set("collectionPoint", v)}
+                error={errors.collectionPoint}
+                options={site.collectionPoints.map((p) => ({ id: p, title: p }))}
+              />
+            </div>
+          )}
           {s.method === "Delivery" && (
             <div className="grid grid-cols-2 gap-3 motion-safe:animate-[fadeUp_.4s_ease_both]">
               <div data-field="address" className="col-span-2">
@@ -425,17 +489,20 @@ export function LeadForm({
                   />
                 </Field>
               </div>
-              <Field label="Eircode" htmlFor={`${uid}eircode`} optional>
-                <input
-                  id={`${uid}eircode`}
-                  autoComplete="postal-code"
-                  value={s.eircode}
-                  onChange={(e) => set("eircode", e.target.value.toUpperCase())}
-                  placeholder="C15 X2Y3"
-                  maxLength={8}
-                  className={`${fieldClass} uppercase placeholder:normal-case`}
-                />
-              </Field>
+              <div data-field="eircode">
+                <Field label="Eircode" htmlFor={`${uid}eircode`} error={errors.eircode}>
+                  <input
+                    id={`${uid}eircode`}
+                    autoComplete="postal-code"
+                    value={s.eircode}
+                    onChange={(e) => set("eircode", e.target.value.toUpperCase())}
+                    aria-invalid={!!errors.eircode}
+                    placeholder="C15 X2Y3"
+                    maxLength={8}
+                    className={`${fieldClass} uppercase placeholder:normal-case`}
+                  />
+                </Field>
+              </div>
             </div>
           )}
         </Section>
@@ -502,6 +569,13 @@ export function LeadForm({
             : "mt-7"
         }
       >
+        <p className="mb-2.5 flex items-start gap-2 rounded-xl bg-blush-50 px-3 py-2 text-[0.76rem] leading-snug text-ink-soft ring-1 ring-blush-200/60">
+          <Receipt className="mt-px size-4 shrink-0 text-berry-600" />
+          <span>
+            <strong className="font-semibold text-ink">100% pre-payment.</strong> Your order is confirmed once full
+            payment is received.
+          </span>
+        </p>
         <button
           type="submit"
           className="btn-shine flex w-full items-center justify-center gap-2.5 rounded-full bg-ink px-6 py-4 text-[0.9rem] font-medium tracking-wide text-cream shadow-[0_14px_30px_-14px_rgb(44_33_36/0.6)] transition duration-300 hover:bg-berry-600 active:scale-[0.98]"
@@ -509,11 +583,27 @@ export function LeadForm({
           <WhatsApp className="size-5 text-[#25D366]" />
           Send {isOrder ? "order" : "request"} on WhatsApp
         </button>
-        <p className="mt-2 text-center text-[0.72rem] text-ink-muted">
-          Opens WhatsApp with everything filled in — just tap Send. We never share your details.
+        <p className="mt-2 text-center text-[0.72rem] leading-relaxed text-ink-muted">
+          Opens WhatsApp with everything filled in — just tap Send. By ordering, you agree to our{" "}
+          <PolicyLink href="/terms-and-conditions">Terms</PolicyLink>,{" "}
+          <PolicyLink href="/refund-policy">Refund Policy</PolicyLink> and{" "}
+          <PolicyLink href="/privacy-policy">Privacy Policy</PolicyLink>.
         </p>
       </div>
     </form>
+  );
+}
+
+/** Opens in a new tab so the half-filled form isn't lost. */
+function PolicyLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      target="_blank"
+      className="underline decoration-ink/25 underline-offset-2 transition-colors hover:text-ink hover:decoration-ink"
+    >
+      {children}
+    </Link>
   );
 }
 

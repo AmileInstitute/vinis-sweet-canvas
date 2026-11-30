@@ -97,8 +97,8 @@ export function Promo() {
             <MiniOffer
               tint="bg-[linear-gradient(150deg,#eef2ee_0%,#d9e3db_100%)]"
               icon={<Truck className="size-6 text-ink-soft" />}
-              title="Free delivery over €60"
-              text="Across our local Dublin & Co. Meath area, carefully hand-delivered."
+              title="Free delivery"
+              text="To selected areas across Dublin & Co. Meath, carefully hand-delivered."
               image="/images/products/cupcakes-trio.png"
             />
           </Reveal>
