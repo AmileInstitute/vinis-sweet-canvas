@@ -29,7 +29,7 @@ export function Promo() {
                   </Reveal>
                   <div className="relative -mr-2 -mt-2 aspect-[4/5] w-[96px] shrink-0 md:hidden">
                     <Image
-                      src="/images/products/celebration-tier.png"
+                      src="/images/products/celebration-tier.webp"
                       alt=""
                       fill
                       sizes="96px"
@@ -66,7 +66,7 @@ export function Promo() {
                 <span className="absolute inset-x-[12%] bottom-[2%] h-[8%] rounded-full bg-[radial-gradient(closest-side,rgb(40_6_16/0.55),transparent)] blur-md transition-transform duration-700 group-hover:scale-x-90" />
                 <div className="relative aspect-[4/5] transition-transform duration-[900ms] ease-[cubic-bezier(.2,.75,.2,1)] group-hover:-translate-y-3 group-hover:-rotate-2">
                   <Image
-                    src="/images/products/celebration-tier.png"
+                    src="/images/products/celebration-tier.webp"
                     alt="Two-tier ivory celebration cake with a cascade of roses"
                     fill
                     sizes="(max-width: 768px) 80vw, 380px"
@@ -90,7 +90,7 @@ export function Promo() {
                   New to Vini’s? Mention <span className="font-medium text-ink">HELLO10</span> when you order.
                 </>
               }
-              image="/images/products/bento-cake.png"
+              image="/images/products/bento-cake.webp"
             />
           </Reveal>
           <Reveal variant="scale" delay={300} className="h-full">
@@ -99,7 +99,7 @@ export function Promo() {
               icon={<Truck className="size-6 text-ink-soft" />}
               title="Free delivery"
               text="To selected areas across Dublin & Co. Meath, carefully hand-delivered."
-              image="/images/products/cupcakes-trio.png"
+              image="/images/products/cupcakes-trio.webp"
             />
           </Reveal>
         </div>
