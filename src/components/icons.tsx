@@ -81,6 +81,9 @@ export const WhatsApp = (p: P) => (
 export const Instagram = (p: P) => (
   <svg {...base} {...p}><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r=".6" fill="currentColor" /></svg>
 );
+export const Facebook = (p: P) => (
+  <svg {...base} {...p}><path d="M14.5 3.5H13a4 4 0 0 0-4 4V10H6.75v3.5H9v7h3.5v-7h2.6l.5-3.5h-3.1V8a1 1 0 0 1 1-1h2v-3.5h-1Z" /></svg>
+);
 export const Receipt = (p: P) => (
   <svg {...base} {...p}><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6M9 16h3" /></svg>
 );
@@ -92,4 +95,10 @@ export const Lock = (p: P) => (
 );
 export const Info = (p: P) => (
   <svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.75v.01" /></svg>
+);
+export const ImagePlus = (p: P) => (
+  <svg {...base} {...p}><path d="M20 11.5V18a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h6.5" /><path d="m3 16 4.6-4.6a2 2 0 0 1 2.8 0L17 18" /><path d="m14 15 1.6-1.6a2 2 0 0 1 2.8 0L20 15" /><path d="M18 2.5v6M15 5.5h6" /></svg>
+);
+export const Refresh = (p: P) => (
+  <svg {...base} {...p}><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5" /><path d="M20 3.5v5h-5" /></svg>
 );

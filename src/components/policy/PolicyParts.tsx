@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ComponentType, CSSProperties, ReactNode, SVGProps } from "react";
 import { policiesUpdated, policyList, type Policy, type PolicySlug } from "@/lib/policies";
 import { site, whatsappLink } from "@/lib/site";
-import { ArrowRight, Calendar, Clock, FileText, Instagram, Leaf, Lock, Receipt, Truck, WhatsApp } from "../icons";
+import { ArrowRight, Calendar, Clock, Facebook, FileText, Instagram, Leaf, Lock, Receipt, Truck, WhatsApp } from "../icons";
 
 export const policyIcons: Record<PolicySlug, ComponentType<SVGProps<SVGSVGElement>>> = {
   "refund-policy": Receipt,
@@ -213,6 +213,15 @@ export function HelpBand({ current, topic }: { current?: PolicySlug; topic?: str
             >
               <Instagram className="size-4 text-berry-500" />
               @{site.instagramHandle}
+            </a>
+            <a
+              href={site.facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/70 px-6 py-3.5 text-[0.84rem] font-medium tracking-wide text-ink transition duration-300 hover:-translate-y-0.5 hover:border-ink hover:bg-white active:scale-[0.98]"
+            >
+              <Facebook className="size-4 text-[#1877F2]" />
+              Facebook
             </a>
           </div>
         </div>

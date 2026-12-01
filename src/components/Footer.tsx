@@ -4,7 +4,7 @@ import { categories, site, whatsappLink } from "@/lib/site";
 import { Logo } from "./Logo";
 import { OrderButton } from "./order/OrderButton";
 import { Reveal } from "./Reveal";
-import { ArrowRight, Instagram, WhatsApp } from "./icons";
+import { ArrowRight, Facebook, Instagram, WhatsApp } from "./icons";
 
 export function Footer() {
   return (
@@ -44,6 +44,15 @@ export function Footer() {
                 className="grid size-11 place-items-center rounded-full border border-cream/15 transition duration-300 hover:-translate-y-1 hover:-rotate-6 hover:border-cream hover:bg-cream hover:text-ink"
               >
                 <Instagram className="size-5" />
+              </a>
+              <a
+                href={site.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                className="grid size-11 place-items-center rounded-full border border-cream/15 transition duration-300 hover:-translate-y-1 hover:-rotate-6 hover:border-cream hover:bg-cream hover:text-ink"
+              >
+                <Facebook className="size-5" />
               </a>
               <a
                 href={whatsappLink()}
@@ -87,6 +96,11 @@ export function Footer() {
               <li>
                 <a href={site.instagramUrl} target="_blank" rel="noopener noreferrer" className="link-draw inline-block py-1 transition hover:text-cream sm:inline sm:py-0 sm:pb-0.5">
                   @{site.instagramHandle}
+                </a>
+              </li>
+              <li>
+                <a href={site.facebookUrl} target="_blank" rel="noopener noreferrer" className="link-draw inline-block py-1 transition hover:text-cream sm:inline sm:py-0 sm:pb-0.5">
+                  Facebook: {site.facebookName}
                 </a>
               </li>
               <li>{site.location}</li>

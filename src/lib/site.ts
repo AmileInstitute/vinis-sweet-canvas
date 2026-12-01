@@ -9,10 +9,22 @@ export const site = {
   whatsappDisplay: "+353 89 422 1414",
   instagramHandle: "vinis_eggless_temptations",
   instagramUrl: "https://www.instagram.com/vinis_eggless_temptations/",
+  facebookName: "Vini’s Eggless Temptations",
+  facebookUrl: "https://www.facebook.com/profile.php?id=100090677566798",
   url: "https://viniscakestudio.ie",
   /** Free delivery applies to selected areas in these counties. */
   deliveryAreas: "Dublin and Co. Meath",
   collectionPoints: ["Adamstown", "Rathmines", "Navan"],
+};
+
+/**
+ * Reference photos from the order form go to Cloudinary through an unsigned upload preset.
+ * These values are public by design (they ship to the browser); no API secret is used.
+ */
+export const cloudinary = {
+  cloudName: "zxinlpbh",
+  uploadPreset: "ml_default",
+  folder: "vini-orders",
 };
 
 /** "Adamstown, Rathmines or Navan" */

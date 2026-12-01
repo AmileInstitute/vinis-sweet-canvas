@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import {
   FLAVOUR_COUNT,
   anyFlavourNote,
@@ -17,9 +17,11 @@ import {
   timeSlots,
   whatsappLink,
 } from "@/lib/site";
+import { photoUrl } from "@/lib/photos";
 import { tints } from "@/lib/tints";
 import { Cake, ChevronDown, MapPin, Receipt, Sparkle, Truck, WhatsApp } from "../icons";
-import { Checkbox, Chips, Field, OptionCards, Select, fieldClass } from "./fields";
+import { Chips, Field, OptionCards, Select, fieldClass } from "./fields";
+import { PhotoUpload, type PhotoStatus } from "./PhotoUpload";
 
 export type Mode = "order" | "custom";
 
@@ -34,7 +36,8 @@ export type LeadState = {
   tiers: string;
   flavour: string;
   design: string;
-  hasPhoto: boolean;
+  /** Cloudinary public ids of the reference photos the visitor uploaded (max 3). */
+  photos: string[];
   date: string;
   slot: string;
   method: "Delivery" | "Collection";
@@ -57,7 +60,7 @@ export const emptyLead: LeadState = {
   tiers: "1 tier",
   flavour: flavours[0],
   design: "",
-  hasPhoto: false,
+  photos: [],
   date: "",
   slot: "Afternoon",
   method: "Delivery",
@@ -116,7 +119,7 @@ function validate(s: LeadState): Errors {
 }
 
 /** The WhatsApp message Vini receives. */
-export function buildMessage(s: LeadState) {
+export function buildMessage(s: LeadState, morePhotos = false) {
   const L: string[] = [];
   const add = (t: string | false | undefined) => t && L.push(t);
   const gap = () => L.push("");
@@ -144,8 +147,13 @@ export function buildMessage(s: LeadState) {
     add(`*Design idea:* ${s.design.trim()}`);
     add(`*Flavour:* ${s.flavour}`);
     add(`*Size:* ${sizeLine} · ${s.tiers}`);
-    add(s.hasPhoto && "📸 I have inspiration photos — sending them next.");
   }
+  if (s.photos.length) {
+    add(`📸 *Reference photo${s.photos.length > 1 ? "s" : ""}:*`);
+    s.photos.forEach((id) => add(photoUrl(id)));
+  }
+  // A photo that failed to upload: the customer sends it by hand, and Vini knows to expect it.
+  add(morePhotos && `📸 I have ${s.photos.length ? "more " : ""}reference photos — sending them in this chat.`);
   add(custom && (custom.includes("\n") ? `*Custom message:*\n${custom}` : `*Custom message:* ${custom}`));
 
   gap();
@@ -181,29 +189,46 @@ export function LeadForm({
   const [s, setS] = useState(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [sentUrl, setSentUrl] = useState<string | null>(null);
+  const [photoStatus, setPhotoStatus] = useState<PhotoStatus>("idle");
+  // Latest state, for updates that land after an await (photo uploads finish in the background).
+  const latest = useRef(initial);
   const formRef = useRef<HTMLFormElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   // Read "today" only in the browser — never during the static prerender.
   const minDate = useClientDay(1);
   const soonDate = useClientDay(3);
 
+  const update = useCallback(
+    (fn: (cur: LeadState) => Partial<LeadState>) => {
+      const next = { ...latest.current, ...fn(latest.current) };
+      latest.current = next;
+      setS(next);
+      onDraft?.(next);
+    },
+    [onDraft],
+  );
+
   function set<K extends keyof LeadState>(k: K, v: LeadState[K]) {
-    const next = { ...s, [k]: v };
-    setS(next);
-    onDraft?.(next);
+    update(() => ({ [k]: v }));
     if (errors[k]) setErrors({ ...errors, [k]: undefined });
   }
 
   /** Choosing another design switches the flavour to the one it's shown in; the visitor can still change it. */
   function pickDesign(id: string) {
     const p = products.find((x) => x.id === id);
-    const next = { ...s, productId: id, flavour: p ? p.flavour : s.flavour };
-    setS(next);
-    onDraft?.(next);
+    update((cur) => ({ productId: id, flavour: p ? p.flavour : cur.flavour }));
   }
+
+  const addPhoto = useCallback((id: string) => update((cur) => ({ photos: [...cur.photos, id] })), [update]);
+  const removePhoto = useCallback(
+    (id: string) => update((cur) => ({ photos: cur.photos.filter((x) => x !== id) })),
+    [update],
+  );
+  const uploading = photoStatus === "busy";
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (uploading) return; // the button says "Uploading photos…" until the links are ready
     const errs = validate(s);
     setErrors(errs);
     const first = Object.keys(errs)[0];
@@ -213,7 +238,7 @@ export function LeadForm({
       el?.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
       return;
     }
-    const url = whatsappLink(buildMessage(s));
+    const url = whatsappLink(buildMessage(s, photoStatus === "failed"));
     window.open(url, "_blank", "noopener,noreferrer");
     setSentUrl(url);
   }
@@ -381,6 +406,7 @@ export function LeadForm({
               <Chips name="tiers" label="Tiers" options={tierOptions} value={s.tiers} onChange={(v) => set("tiers", v)} />
             </>
           )}
+          <PhotoUpload initial={s.photos} onAdd={addPhoto} onRemove={removePhoto} onStatus={setPhotoStatus} />
           <Field
             label="Custom message"
             htmlFor={`${uid}customMessage`}
@@ -397,11 +423,6 @@ export function LeadForm({
               className={`${fieldClass} resize-none`}
             />
           </Field>
-          {!isOrder && (
-            <Checkbox checked={s.hasPhoto} onChange={(v) => set("hasPhoto", v)}>
-              I have inspiration photos — I’ll send them in the WhatsApp chat.
-            </Checkbox>
-          )}
         </Section>
 
         {/* 2 — when & where */}
@@ -578,10 +599,21 @@ export function LeadForm({
         </p>
         <button
           type="submit"
-          className="btn-shine flex w-full items-center justify-center gap-2.5 rounded-full bg-ink px-6 py-4 text-[0.9rem] font-medium tracking-wide text-cream shadow-[0_14px_30px_-14px_rgb(44_33_36/0.6)] transition duration-300 hover:bg-berry-600 active:scale-[0.98]"
+          disabled={uploading}
+          aria-busy={uploading}
+          className="btn-shine flex w-full items-center justify-center gap-2.5 rounded-full bg-ink px-6 py-4 text-[0.9rem] font-medium tracking-wide text-cream shadow-[0_14px_30px_-14px_rgb(44_33_36/0.6)] transition duration-300 hover:bg-berry-600 active:scale-[0.98] disabled:cursor-wait disabled:bg-ink/70 disabled:hover:bg-ink/70 disabled:active:scale-100"
         >
-          <WhatsApp className="size-5 text-[#25D366]" />
-          Send {isOrder ? "order" : "request"} on WhatsApp
+          {uploading ? (
+            <>
+              <span className="size-4 animate-spin rounded-full border-2 border-cream/30 border-t-cream" aria-hidden />
+              Uploading photos…
+            </>
+          ) : (
+            <>
+              <WhatsApp className="size-5 text-[#25D366]" />
+              Send {isOrder ? "order" : "request"} on WhatsApp
+            </>
+          )}
         </button>
         <p className="mt-2 text-center text-[0.72rem] leading-relaxed text-ink-muted">
           Opens WhatsApp with everything filled in — just tap Send. By ordering, you agree to our{" "}

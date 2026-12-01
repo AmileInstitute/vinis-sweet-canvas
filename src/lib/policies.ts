@@ -7,7 +7,7 @@ import { collectionPointsText, site, timeSlots } from "./site";
  * Inline formatting inside any text: **bold** and [link text](/path).
  */
 
-export const policiesUpdated = { iso: "2026-11-30", label: "30 November 2026" };
+export const policiesUpdated = { iso: "2026-12-01", label: "1 December 2026" };
 
 export type Block =
   | { type: "p"; text: string }
@@ -494,7 +494,7 @@ const terms: Policy = {
         {
           type: "list",
           items: [
-            "You can enquire through our website, on WhatsApp or on Instagram. An enquiry isn’t an order until it has been confirmed and paid for.",
+            "You can enquire through our website, on WhatsApp, Instagram or Facebook. An enquiry isn’t an order until it has been confirmed and paid for.",
             "We’ll reply with the details of your cake and a quote. Please check everything carefully, including the date, time, flavour, size, design, any name or message for the cake, and your delivery or collection details.",
             "You’re responsible for making sure the details you give us are accurate and complete.",
             "We may decline an order, for example if we’re fully booked or can’t make a design to our usual standard.",
@@ -687,7 +687,7 @@ const privacy: Policy = {
         },
         {
           type: "p",
-          text: "We collect this information directly from you when you use our enquiry form or message us on WhatsApp or Instagram.",
+          text: "We collect this information directly from you when you use our enquiry form or message us on WhatsApp, Instagram or Facebook.",
         },
       ],
     },
@@ -698,6 +698,10 @@ const privacy: Policy = {
         {
           type: "p",
           text: "Our website enquiry form doesn’t store your details on our website. When you press send, it opens WhatsApp with your details filled in, and nothing reaches us until you choose to send that message. WhatsApp then handles the message under its own privacy policy.",
+        },
+        {
+          type: "p",
+          text: "If you add reference photos to the form, they’re shrunk in your browser and uploaded to Cloudinary, our photo storage provider, as soon as you pick them. Each photo gets a hard-to-guess web link, and those links are added to your WhatsApp message so we can see the photos. Please don’t upload photos showing anything private. We delete reference photos once they’re no longer needed for your order, and you can ask us to delete them sooner.",
         },
       ],
     },
@@ -734,8 +738,9 @@ const privacy: Policy = {
         {
           type: "list",
           items: [
-            "**Messaging services** we use to talk to you, such as WhatsApp and Instagram (Meta).",
+            "**Messaging services** we use to talk to you, such as WhatsApp, Instagram and Facebook (all run by Meta).",
             "**Our website host**, which processes basic technical information to keep our website running securely.",
+            "**Cloudinary**, which stores any reference photos you upload through our enquiry form.",
             "**Our accountant or tax adviser**, where needed for our business records.",
             "**Public authorities**, where we’re required to by law.",
           ],
@@ -792,7 +797,7 @@ const privacy: Policy = {
         },
         {
           type: "p",
-          text: "When you follow a link to WhatsApp or Instagram, you leave our website, and those services’ own privacy and cookie policies apply.",
+          text: "When you follow a link to WhatsApp, Instagram or Facebook, you leave our website, and those services’ own privacy and cookie policies apply.",
         },
       ],
     },

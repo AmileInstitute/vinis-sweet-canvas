@@ -1,6 +1,6 @@
 import { site, whatsappLink } from "@/lib/site";
 import { LeadForm } from "./order/LeadForm";
-import { ArrowRight, Clock, Instagram, MapPin, WhatsApp } from "./icons";
+import { ArrowRight, Clock, Facebook, Instagram, MapPin, WhatsApp } from "./icons";
 import { Reveal } from "./Reveal";
 
 export function Contact() {
@@ -38,8 +38,21 @@ export function Contact() {
                 title="Instagram"
                 value={`@${site.instagramHandle}`}
               />
-              <InfoRow index={2} icon={<MapPin className="size-5 text-ink-soft" />} title="Serving" value={site.location} />
-              <InfoRow index={3} icon={<Clock className="size-5 text-ink-soft" />} title="Order ahead" value="3–5 days for most cakes" />
+              <InfoRow
+                index={2}
+                href={site.facebookUrl}
+                icon={<Facebook className="size-5 text-[#1877F2]" />}
+                title="Facebook"
+                value={site.facebookName}
+              />
+              <InfoRow index={3} icon={<MapPin className="size-5 text-ink-soft" />} title="Serving" value={site.location} />
+              <InfoRow
+                index={4}
+                icon={<Clock className="size-5 text-ink-soft" />}
+                title="Order ahead"
+                value="3–5 days for most cakes"
+                className="col-span-2 sm:col-span-1"
+              />
             </ul>
           </div>
 
@@ -68,12 +81,14 @@ function InfoRow({
   value,
   href,
   index,
+  className = "",
 }: {
   icon: React.ReactNode;
   title: string;
   value: string;
   href?: string;
   index: number;
+  className?: string;
 }) {
   const inner = (
     <>
@@ -88,7 +103,7 @@ function InfoRow({
   const cls =
     "group flex h-full flex-col items-start gap-2 rounded-2xl border border-white/60 bg-white/45 p-3 backdrop-blur transition-all duration-500 active:scale-[0.98] sm:flex-row sm:items-center sm:gap-4 sm:bg-white/35 sm:pr-5";
   return (
-    <li>
+    <li className={className}>
       <Reveal delay={200 + index * 100} className="h-full">
       {href ? (
         <a href={href} target="_blank" rel="noopener noreferrer" className={`${cls} hover:translate-x-1.5 hover:bg-white/75 hover:shadow-soft`}>
