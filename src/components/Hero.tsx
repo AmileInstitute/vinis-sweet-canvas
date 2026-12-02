@@ -24,11 +24,14 @@ const heroCakes = [
 ];
 
 const COUNT = heroCakes.length;
-/** The first 3 cakes repeat at the end so the loop wraps without a visible jump. */
-const slides = [...heroCakes, ...heroCakes.slice(0, 3)];
+/** Copies on both ends, so neighbours peek in on wide screens and the loop wraps with no jump. */
+const LEAD = 3;
+const slides = [...heroCakes.slice(-LEAD), ...heroCakes, ...heroCakes.slice(0, 4)];
+const AUTOPLAY_MS = 2000;
 
 export function Hero() {
   const openOrder = useOrder();
+  /** Real cake index. It briefly reaches -1 or COUNT (a copy) before snapping back. */
   const [index, setIndex] = useState(0);
   const [animate, setAnimate] = useState(true);
   const [paused, setPaused] = useState(false);
@@ -39,47 +42,37 @@ export function Hero() {
     setIndex((i) => (i >= COUNT ? i : i + 1));
   }, []);
   const prev = useCallback(() => {
-    if (index > 0) {
-      setAnimate(true);
-      setIndex(index - 1);
-      return;
-    }
-    // At the start: jump (unseen) to the clone at the end, then slide back one.
+    setAnimate(true);
+    setIndex((i) => (i < 0 ? i : i - 1));
+  }, []);
+
+  // On a copy, snap (without animation) to the real cake it shows. transitionend usually
+  // does this first; the timer covers cases where it never fires (e.g. a background tab).
+  const snap = useCallback(() => {
     setAnimate(false);
-    setIndex(COUNT);
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        setAnimate(true);
-        setIndex(COUNT - 1);
-      }),
-    );
-  }, [index]);
-
-  // On the end clone, snap back to the real first slide. transitionend usually does this;
-  // the timer covers cases where it never fires (e.g. a background tab).
+    setIndex((i) => (i >= COUNT ? i - COUNT : i < 0 ? i + COUNT : i));
+  }, []);
   useEffect(() => {
-    if (index < COUNT) return;
-    const t = setTimeout(() => {
-      setAnimate(false);
-      setIndex((i) => (i >= COUNT ? i - COUNT : i));
-    }, 1000);
+    if (index >= 0 && index < COUNT) return;
+    const t = setTimeout(snap, 1000);
     return () => clearTimeout(t);
-  }, [index]);
+  }, [index, snap]);
 
-  // Re-enable the transition one frame after an unseen jump back to the start.
+  // Re-enable the transition a frame after a snap.
   useEffect(() => {
     if (animate) return;
     const id = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
     return () => cancelAnimationFrame(id);
   }, [animate]);
 
-  // Autoplay: every 2s on phones (1 cake), every 3s from tablets up (3 cakes).
+  // Autoplay every 2s; pauses only while a finger is on the slider.
   useEffect(() => {
     if (paused) return;
-    const ms = window.matchMedia("(min-width: 768px)").matches ? 3000 : 2000;
-    const t = setInterval(next, ms);
+    const t = setInterval(next, AUTOPLAY_MS);
     return () => clearInterval(t);
   }, [paused, next]);
+
+  const active = ((index % COUNT) + COUNT) % COUNT;
 
   return (
     <section
@@ -130,8 +123,6 @@ export function Hero() {
       {/* Cake slider — 1 cake on phones, 3 side by side from tablets up */}
       <div
         className="relative mt-6 touch-pan-y sm:mt-8"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
         onTouchStart={(e) => {
           touchX.current = e.touches[0].clientX;
           setPaused(true);
@@ -150,22 +141,21 @@ export function Hero() {
           <div className="absolute inset-x-0 top-0 h-6 -translate-y-1/2 bg-[linear-gradient(180deg,transparent,rgb(255_255_255/0.55),transparent)] blur-sm" />
         </div>
 
-        <div className="load-rise relative mx-auto max-w-6xl overflow-hidden px-0 md:px-6" style={{ "--d": "700ms" } as CSSProperties}>
+        {/* Full-width window; on wider screens the side cakes fade out instead of being cut */}
+        <div className="load-rise relative overflow-hidden md:[mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)]" style={{ "--d": "700ms" } as CSSProperties}>
+        <div className="mx-auto max-w-6xl md:px-6">
           <div
             className={`flex [--per:1] md:[--per:3] ${
               animate ? "transition-transform duration-[900ms] ease-[cubic-bezier(.65,0,.25,1)]" : ""
             }`}
-            style={{ transform: `translateX(calc(${-index} * 100% / var(--per)))` }}
+            style={{ transform: `translateX(calc(${-(index + LEAD)} * 100% / var(--per)))` }}
             onTransitionEnd={(e) => {
               if (e.target !== e.currentTarget) return;
-              if (index >= COUNT) {
-                setAnimate(false);
-                setIndex(index - COUNT);
-              }
+              if (index < 0 || index >= COUNT) snap();
             }}
           >
             {slides.map((c, i) => {
-              const clone = i >= COUNT;
+              const clone = i < LEAD || i >= LEAD + COUNT;
               return (
                 <div
                   key={i}
@@ -183,7 +173,7 @@ export function Hero() {
                     <span className="block transition-transform duration-700 ease-[cubic-bezier(.2,.75,.2,1)] group-hover:-translate-y-2.5">
                       <span
                         className="product-shadow relative block h-[clamp(300px,82vw,430px)] animate-float md:h-[clamp(250px,30vw,390px)]"
-                        style={{ aspectRatio: `${c.w} / ${c.h}`, animationDelay: `${(i % COUNT) * -1.6}s` }}
+                        style={{ aspectRatio: `${c.w} / ${c.h}`, animationDelay: `${((i - LEAD + COUNT) % COUNT) * -1.6}s` }}
                       >
                         {/* tinted twin, offset behind the photo */}
                         <span className={`absolute inset-0 translate-x-[5%] translate-y-[3.5%] ${c.shape} ${c.tint}`} />
@@ -193,7 +183,7 @@ export function Hero() {
                             alt={clone ? "" : c.alt}
                             fill
                             sizes="(max-width: 767px) 80vw, 340px"
-                            {...(i === 0 ? { preload: true } : { loading: "eager" as const })}
+                            {...(i === LEAD ? { preload: true } : { loading: "eager" as const })}
                             className="object-cover"
                           />
                         </span>
@@ -204,6 +194,7 @@ export function Hero() {
               );
             })}
           </div>
+        </div>
         </div>
 
         {/* Dots */}
@@ -217,9 +208,9 @@ export function Hero() {
                 setIndex(i);
               }}
               aria-label={`Show cake ${i + 1} of ${COUNT}`}
-              aria-current={index % COUNT === i}
+              aria-current={active === i}
               className={`relative h-1.5 rounded-full transition-all duration-500 after:absolute after:-inset-x-1.5 after:-inset-y-4 after:content-[''] ${
-                index % COUNT === i ? "w-7 bg-ink" : "w-1.5 bg-ink/25 hover:bg-ink/50"
+                active === i ? "w-7 bg-ink" : "w-1.5 bg-ink/25 hover:bg-ink/50"
               }`}
             />
           ))}
