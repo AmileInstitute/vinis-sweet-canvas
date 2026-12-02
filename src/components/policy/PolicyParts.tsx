@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentType, CSSProperties, ReactNode, SVGProps } from "react";
 import { policiesUpdated, policyList, type Policy, type PolicySlug } from "@/lib/policies";
+import { baseOpenGraph, twitterCard } from "@/lib/seo";
 import { site, whatsappLink } from "@/lib/site";
 import { ArrowRight, Calendar, Clock, Facebook, FileText, Instagram, Leaf, Lock, Receipt, Truck, WhatsApp } from "../icons";
 
@@ -18,7 +19,15 @@ export function policyMetadata(p: Policy): Metadata {
     title: p.title,
     description: p.description,
     alternates: { canonical: `/${p.slug}` },
-    openGraph: { title: `${p.title} | ${site.name}`, description: p.description, url: `/${p.slug}`, type: "article" },
+    openGraph: {
+      ...baseOpenGraph,
+      title: `${p.title} | ${site.name}`,
+      description: p.description,
+      url: `/${p.slug}`,
+      type: "article",
+      modifiedTime: policiesUpdated.iso,
+    },
+    twitter: twitterCard(`${p.title} | ${site.name}`, p.description),
   };
 }
 

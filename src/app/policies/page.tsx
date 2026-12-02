@@ -4,6 +4,7 @@ import { SiteShell } from "@/components/SiteShell";
 import { HelpBand, PageHero, PolicyCard, PolicyMeta } from "@/components/policy/PolicyParts";
 import { ArrowRight, Shield } from "@/components/icons";
 import { policyList } from "@/lib/policies";
+import { baseOpenGraph, twitterCard } from "@/lib/seo";
 import { site } from "@/lib/site";
 
 const description = `Refunds and cancellations, delivery and collection, allergens, terms and privacy: everything you need to know before ordering from ${site.name}.`;
@@ -12,7 +13,8 @@ export const metadata: Metadata = {
   title: "Our Policies",
   description,
   alternates: { canonical: "/policies" },
-  openGraph: { title: `Our Policies | ${site.name}`, description, url: "/policies" },
+  openGraph: { ...baseOpenGraph, title: `Our Policies | ${site.name}`, description, url: "/policies" },
+  twitter: twitterCard(`Our Policies | ${site.name}`, description),
 };
 
 const essentials = [

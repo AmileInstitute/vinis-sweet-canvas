@@ -1,36 +1,51 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { FLAVOUR_COUNT, heroProducts } from "@/lib/site";
+import type { CSSProperties } from "react";
 import { OrderButton } from "./order/OrderButton";
 import { useOrder } from "./order/OrderContext";
-import { ArrowLeft, ArrowRight, WhatsApp } from "./icons";
+import { ArrowRight, WhatsApp } from "./icons";
 
-const COUNT = heroProducts.length;
+/**
+ * Hero cakes, left → right. Each frame keeps its photo's exact ratio, so a shape
+ * only trims corners/background — never the cake itself.
+ * `delay` orders the load-in from the centre outwards.
+ */
+const heroCakes = [
+  {
+    src: "/images/hero/cake-4.webp", w: 1066, h: 1280, shape: "hero-shape-scallop", tint: "bg-blush-300", delay: 2,
+    alt: "Lilac buttercream cake with mini designer shopping bags and pearls",
+    sizes: "(max-width: 640px) 26vw, 240px",
+    className: "z-10 w-[25%] mb-[9%] -rotate-[5deg] sm:w-[20.5%] sm:mb-[6%]",
+  },
+  {
+    src: "/images/hero/cake-2.webp", w: 720, h: 1280, shape: "hero-shape-pill", tint: "bg-butter-100", delay: 1,
+    alt: "Pastel yellow birthday cake with cute duckling toppers",
+    sizes: "(max-width: 640px) 20vw, 180px",
+    className: "z-20 w-[19%] mb-[3%] -mx-[5.5%] -rotate-[2deg] sm:w-[15.5%] sm:mb-[2%] sm:-mx-[1%]",
+  },
+  {
+    src: "/images/hero/cake-1.webp", w: 1066, h: 1280, shape: "hero-shape-arch", tint: "bg-berry-500/25", delay: 0,
+    alt: "White fresh cream birthday cake with a red organza bow and gold pearls",
+    sizes: "(max-width: 640px) 36vw, 300px",
+    className: "z-30 w-[34%] sm:w-[26%]",
+  },
+  {
+    src: "/images/hero/cake-3.webp", w: 720, h: 1280, shape: "hero-shape-petal", tint: "bg-sage-200", delay: 1,
+    alt: "Pink drip birthday cake with lollipops, candy balls and a name topper",
+    sizes: "(max-width: 640px) 20vw, 180px",
+    className: "z-20 w-[19%] mb-[3%] -mx-[5.5%] rotate-[2deg] sm:w-[15.5%] sm:mb-[2%] sm:-mx-[1%]",
+  },
+  {
+    src: "/images/hero/cake-5.webp", w: 1066, h: 1280, shape: "hero-shape-squircle", tint: "bg-blush-200", delay: 2,
+    alt: "White polka-dot birthday cake with a doll topper and name cookies",
+    sizes: "(max-width: 640px) 26vw, 240px",
+    className: "z-10 w-[25%] mb-[9%] rotate-[5deg] sm:w-[20.5%] sm:mb-[6%]",
+  },
+];
 
 export function Hero() {
-  const [{ active, prev }, setState] = useState({ active: 0, prev: 0 });
-  const [paused, setPaused] = useState(false);
-  const touchX = useRef<number | null>(null);
   const openOrder = useOrder();
-
-  const setActive = useCallback(
-    (i: number) => setState((s) => (s.active === i ? s : { active: i, prev: s.active })),
-    [],
-  );
-  const go = useCallback(
-    (dir: 1 | -1) => setState((s) => ({ active: (s.active + dir + COUNT) % COUNT, prev: s.active })),
-    [],
-  );
-
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => go(1), 6000);
-    return () => clearInterval(t);
-  }, [paused, go]);
-
-  const current = heroProducts[active];
 
   return (
     <section
@@ -70,7 +85,6 @@ export function Hero() {
             <ArrowRight className="size-4" />
           </a>
           <OrderButton
-            product={current.id}
             className="group inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-ink/15 bg-white/60 px-5 py-3.5 active:scale-[0.97] sm:flex-none text-[0.84rem] font-medium tracking-wide text-ink backdrop-blur transition duration-300 hover:-translate-y-0.5 hover:border-white hover:bg-white hover:shadow-soft sm:px-7"
           >
             <WhatsApp className="size-4 text-[#25D366] transition-transform duration-500 group-hover:rotate-[-12deg] group-hover:scale-110" />
@@ -79,126 +93,46 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Product stage */}
-      <div
-        className="relative mt-1 touch-pan-y sm:-mt-4"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onTouchStart={(e) => {
-          touchX.current = e.touches[0].clientX;
-          setPaused(true);
-        }}
-        onTouchEnd={(e) => {
-          const start = touchX.current;
-          touchX.current = null;
-          setPaused(false);
-          if (start === null) return;
-          const dx = e.changedTouches[0].clientX - start;
-          if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
-        }}
-      >
+      {/* Cake collage — five real cakes, each in its own shape */}
+      <div className="relative mt-6 sm:mt-8">
         {/* Table surface */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[52%] bg-[linear-gradient(180deg,#f5e4df_0%,#f8ece8_60%,#fbf3f0_100%)]">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(180deg,#f5e4df_0%,#f8ece8_60%,#fbf3f0_100%)]">
           <div className="absolute inset-x-0 top-0 h-6 -translate-y-1/2 bg-[linear-gradient(180deg,transparent,rgb(255_255_255/0.55),transparent)] blur-sm" />
         </div>
 
-        <div className="relative mx-auto h-[clamp(250px,60vw,470px)] max-w-6xl [--offset:82%] sm:[--offset:100%]">
-          {heroProducts.map((p, i) => {
-            const pos = (i - active + COUNT) % COUNT; // 0 = centre, 1 = right, 2 = left
-            const prevPos = (i - prev + COUNT) % COUNT;
-            // A cake jumping from one side to the other fades in instead of sweeping across the stage.
-            const wraps = (prevPos === 1 && pos === 2) || (prevPos === 2 && pos === 1);
-            const isCenter = pos === 0;
-            const x = pos === 0 ? "0%" : pos === 1 ? "var(--offset)" : "calc(var(--offset) * -1)";
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => (isCenter ? openOrder({ product: p.id }) : setActive(i))}
-                tabIndex={isCenter ? -1 : 0}
-                aria-label={isCenter ? `Order ${p.name}` : `Show ${p.name}`}
-                className={`group absolute bottom-[9%] left-1/2 w-[min(60vw,400px)] origin-bottom ${
-                  wraps ? "" : "transition-[transform,filter] duration-[900ms] ease-[cubic-bezier(.2,.8,.2,1)]"
-                } ${
-                  isCenter ? "z-20 cursor-pointer" : "z-10 cursor-pointer hover:brightness-[1.03]"
-                }`}
-                style={{
-                  transform: `translateX(calc(-50% + ${x})) translateY(${isCenter ? "0" : "-7%"}) scale(${isCenter ? 1 : 0.66})`,
-                }}
-              >
-                <span className="load-rise block" style={{ "--d": `${700 + i * 160}ms` } as CSSProperties}>
-                <span
-                  key={wraps ? `in-${active}` : "still"}
-                  className={`block ${wraps ? "motion-safe:animate-[fadeUp_.9s_ease_both]" : ""}`}
-                >
-                <span className="contact-shadow absolute inset-x-[8%] -bottom-[3%] h-[9%] transition-transform duration-700 group-hover:scale-x-90" />
-                <span className="block transition-transform duration-700 ease-[cubic-bezier(.2,.75,.2,1)] group-hover:-translate-y-3">
-                <span
-                  className="relative block aspect-square animate-float"
-                  style={{ animationDelay: `${i * -2.3}s` }}
-                >
-                  <Image
-                    src={p.image}
-                    alt={p.name}
-                    fill
-                    sizes="(max-width: 640px) 60vw, 440px"
-                    {...(i === 0 ? { preload: true } : { loading: "eager" as const })}
-                    className="product-shadow object-contain object-bottom"
-                  />
+        <div className="relative mx-auto flex max-w-6xl items-end justify-center px-2 pb-10 sm:px-6 sm:pb-16">
+          {heroCakes.map((c, i) => (
+            <button
+              key={c.src}
+              type="button"
+              onClick={() => openOrder({ mode: "custom" })}
+              aria-label="Order a custom cake like this"
+              className={`group relative shrink-0 cursor-pointer ${c.className}`}
+            >
+              <span className="load-rise block" style={{ "--d": `${650 + c.delay * 140}ms` } as CSSProperties}>
+                <span className="contact-shadow absolute inset-x-[10%] -bottom-[4%] h-[8%] transition-transform duration-700 group-hover:scale-x-90" />
+                <span className="block transition-transform duration-700 ease-[cubic-bezier(.2,.75,.2,1)] group-hover:-translate-y-2.5">
+                  <span
+                    className="product-shadow relative block animate-float"
+                    style={{ aspectRatio: `${c.w} / ${c.h}`, animationDelay: `${i * -1.6}s` }}
+                  >
+                    {/* tinted twin, offset behind the photo */}
+                    <span className={`absolute inset-0 translate-x-[5%] translate-y-[3.5%] ${c.shape} ${c.tint}`} />
+                    <span className={`absolute inset-0 overflow-hidden ${c.shape}`}>
+                      <Image
+                        src={c.src}
+                        alt={c.alt}
+                        fill
+                        sizes={c.sizes}
+                        {...(c.delay === 0 ? { preload: true } : { loading: "eager" as const })}
+                        className="object-cover"
+                      />
+                    </span>
+                  </span>
                 </span>
-                </span>
-                </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Caption + controls */}
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-3 px-6 pb-8 sm:gap-5 sm:pb-16">
-          <div key={current.id} className="text-center motion-safe:animate-[fadeUp_.7s_cubic-bezier(.2,.75,.2,1)]">
-            <p className="font-serif text-[1.6rem] leading-tight text-ink sm:text-[2.1rem]">{current.name}</p>
-            <p className="mt-1 text-[0.82rem] text-ink-soft sm:mt-1.5 sm:text-sm">
-              <span className="font-serif italic">{current.note}</span>
-              <span className="hidden sm:inline">
-                <span className="mx-2.5 text-ink/25">·</span>
-                any design, all {FLAVOUR_COUNT} flavours
               </span>
-            </p>
-          </div>
-
-          <div className="load-up flex items-center gap-5" style={{ "--d": "1100ms" } as CSSProperties}>
-            <button
-              type="button"
-              onClick={() => go(-1)}
-              aria-label="Previous cake"
-              className="grid size-10 place-items-center rounded-full border border-ink/15 bg-white/50 text-ink backdrop-blur transition duration-300 active:scale-90 sm:size-11 hover:scale-105 hover:border-ink hover:bg-ink hover:text-cream"
-            >
-              <ArrowLeft className="size-4" />
             </button>
-            <div className="flex items-center gap-2">
-              {heroProducts.map((p, i) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setActive(i)}
-                  aria-label={`Show ${p.name}`}
-                  aria-current={i === active}
-                  className={`relative h-1.5 rounded-full transition-all duration-500 after:absolute after:-inset-x-1.5 after:-inset-y-4 after:content-[''] ${
-                    i === active ? "w-7 bg-ink" : "w-1.5 bg-ink/25 hover:bg-ink/50"
-                  }`}
-                />
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => go(1)}
-              aria-label="Next cake"
-              className="grid size-10 place-items-center rounded-full border border-ink/15 bg-white/50 text-ink backdrop-blur transition duration-300 active:scale-90 sm:size-11 hover:scale-105 hover:border-ink hover:bg-ink hover:text-cream"
-            >
-              <ArrowRight className="size-4" />
-            </button>
-          </div>
+          ))}
         </div>
       </div>
     </section>

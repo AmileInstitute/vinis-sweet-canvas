@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Instrument_Sans } from "next/font/google";
+import { baseOpenGraph, homeDescription, homeTitle, keywords } from "@/lib/seo";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -21,20 +22,38 @@ const instrument = Instrument_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} — Fresh Cream Eggless Cakes in Dublin & Meath`,
+    default: homeTitle,
     template: `%s | ${site.name}`,
   },
-  description: site.description,
-  openGraph: {
-    title: site.name,
-    description: site.description,
-    type: "website",
-    locale: "en_IE",
+  description: homeDescription,
+  applicationName: site.name,
+  keywords,
+  authors: [{ name: site.name, url: site.url }],
+  creator: site.name,
+  publisher: site.name,
+  category: "food",
+  formatDetection: { telephone: false, email: false, address: false },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
+  openGraph: {
+    ...baseOpenGraph,
+    title: homeTitle,
+    description: homeDescription,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: homeTitle,
+    description: homeDescription,
+  },
+  appleWebApp: { title: site.shortName, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f6e4df",
+  themeColor: "#f3e1dc",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
