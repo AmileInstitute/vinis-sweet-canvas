@@ -1,51 +1,85 @@
 "use client";
 
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { OrderButton } from "./order/OrderButton";
 import { useOrder } from "./order/OrderContext";
 import { ArrowRight, WhatsApp } from "./icons";
 
 /**
- * Hero cakes, left → right. Each frame keeps its photo's exact ratio, so a shape
+ * Hero cakes, in slide order. Each frame keeps its photo's exact ratio, so a shape
  * only trims corners/background — never the cake itself.
- * `delay` orders the load-in from the centre outwards.
  */
 const heroCakes = [
-  {
-    src: "/images/hero/cake-4.webp", w: 1066, h: 1280, shape: "hero-shape-scallop", tint: "bg-blush-300", delay: 2,
-    alt: "Lilac buttercream cake with mini designer shopping bags and pearls",
-    sizes: "(max-width: 640px) 26vw, 240px",
-    className: "z-10 w-[25%] mb-[9%] -rotate-[5deg] sm:w-[20.5%] sm:mb-[6%]",
-  },
-  {
-    src: "/images/hero/cake-2.webp", w: 720, h: 1280, shape: "hero-shape-pill", tint: "bg-butter-100", delay: 1,
-    alt: "Pastel yellow birthday cake with cute duckling toppers",
-    sizes: "(max-width: 640px) 20vw, 180px",
-    className: "z-20 w-[19%] mb-[3%] -mx-[5.5%] -rotate-[2deg] sm:w-[15.5%] sm:mb-[2%] sm:-mx-[1%]",
-  },
-  {
-    src: "/images/hero/cake-1.webp", w: 1066, h: 1280, shape: "hero-shape-arch", tint: "bg-berry-500/25", delay: 0,
-    alt: "White fresh cream birthday cake with a red organza bow and gold pearls",
-    sizes: "(max-width: 640px) 36vw, 300px",
-    className: "z-30 w-[34%] sm:w-[26%]",
-  },
-  {
-    src: "/images/hero/cake-3.webp", w: 720, h: 1280, shape: "hero-shape-petal", tint: "bg-sage-200", delay: 1,
-    alt: "Pink drip birthday cake with lollipops, candy balls and a name topper",
-    sizes: "(max-width: 640px) 20vw, 180px",
-    className: "z-20 w-[19%] mb-[3%] -mx-[5.5%] rotate-[2deg] sm:w-[15.5%] sm:mb-[2%] sm:-mx-[1%]",
-  },
-  {
-    src: "/images/hero/cake-5.webp", w: 1066, h: 1280, shape: "hero-shape-squircle", tint: "bg-blush-200", delay: 2,
-    alt: "White polka-dot birthday cake with a doll topper and name cookies",
-    sizes: "(max-width: 640px) 26vw, 240px",
-    className: "z-10 w-[25%] mb-[9%] rotate-[5deg] sm:w-[20.5%] sm:mb-[6%]",
-  },
+  { src: "/images/hero/cake-1.webp", w: 1066, h: 1280, shape: "hero-shape-arch", tint: "bg-berry-500/25",
+    alt: "White fresh cream birthday cake with a red organza bow and gold pearls" },
+  { src: "/images/hero/cake-2.webp", w: 720, h: 1280, shape: "hero-shape-pill", tint: "bg-butter-100",
+    alt: "Pastel yellow birthday cake with cute duckling toppers" },
+  { src: "/images/hero/cake-3.webp", w: 720, h: 1280, shape: "hero-shape-petal", tint: "bg-sage-200",
+    alt: "Pink drip birthday cake with lollipops, candy balls and a name topper" },
+  { src: "/images/hero/cake-4.webp", w: 1066, h: 1280, shape: "hero-shape-scallop", tint: "bg-blush-300",
+    alt: "Lilac buttercream cake with mini designer shopping bags and pearls" },
+  { src: "/images/hero/cake-5.webp", w: 1066, h: 1280, shape: "hero-shape-squircle", tint: "bg-blush-200",
+    alt: "White polka-dot birthday cake with a doll topper and name cookies" },
 ];
+
+const COUNT = heroCakes.length;
+/** The first 3 cakes repeat at the end so the loop wraps without a visible jump. */
+const slides = [...heroCakes, ...heroCakes.slice(0, 3)];
 
 export function Hero() {
   const openOrder = useOrder();
+  const [index, setIndex] = useState(0);
+  const [animate, setAnimate] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const touchX = useRef<number | null>(null);
+
+  const next = useCallback(() => {
+    setAnimate(true);
+    setIndex((i) => (i >= COUNT ? i : i + 1));
+  }, []);
+  const prev = useCallback(() => {
+    if (index > 0) {
+      setAnimate(true);
+      setIndex(index - 1);
+      return;
+    }
+    // At the start: jump (unseen) to the clone at the end, then slide back one.
+    setAnimate(false);
+    setIndex(COUNT);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        setAnimate(true);
+        setIndex(COUNT - 1);
+      }),
+    );
+  }, [index]);
+
+  // On the end clone, snap back to the real first slide. transitionend usually does this;
+  // the timer covers cases where it never fires (e.g. a background tab).
+  useEffect(() => {
+    if (index < COUNT) return;
+    const t = setTimeout(() => {
+      setAnimate(false);
+      setIndex((i) => (i >= COUNT ? i - COUNT : i));
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [index]);
+
+  // Re-enable the transition one frame after an unseen jump back to the start.
+  useEffect(() => {
+    if (animate) return;
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
+    return () => cancelAnimationFrame(id);
+  }, [animate]);
+
+  // Autoplay: every 2s on phones (1 cake), every 3s from tablets up (3 cakes).
+  useEffect(() => {
+    if (paused) return;
+    const ms = window.matchMedia("(min-width: 768px)").matches ? 3000 : 2000;
+    const t = setInterval(next, ms);
+    return () => clearInterval(t);
+  }, [paused, next]);
 
   return (
     <section
@@ -93,45 +127,101 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Cake collage — five real cakes, each in its own shape */}
-      <div className="relative mt-6 sm:mt-8">
+      {/* Cake slider — 1 cake on phones, 3 side by side from tablets up */}
+      <div
+        className="relative mt-6 touch-pan-y sm:mt-8"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        onTouchStart={(e) => {
+          touchX.current = e.touches[0].clientX;
+          setPaused(true);
+        }}
+        onTouchEnd={(e) => {
+          const start = touchX.current;
+          touchX.current = null;
+          setPaused(false);
+          if (start === null) return;
+          const dx = e.changedTouches[0].clientX - start;
+          if (Math.abs(dx) > 40) (dx < 0 ? next : prev)();
+        }}
+      >
         {/* Table surface */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-[linear-gradient(180deg,#f5e4df_0%,#f8ece8_60%,#fbf3f0_100%)]">
           <div className="absolute inset-x-0 top-0 h-6 -translate-y-1/2 bg-[linear-gradient(180deg,transparent,rgb(255_255_255/0.55),transparent)] blur-sm" />
         </div>
 
-        <div className="relative mx-auto flex max-w-6xl items-end justify-center px-2 pb-10 sm:px-6 sm:pb-16">
+        <div className="load-rise relative mx-auto max-w-6xl overflow-hidden px-0 md:px-6" style={{ "--d": "700ms" } as CSSProperties}>
+          <div
+            className={`flex [--per:1] md:[--per:3] ${
+              animate ? "transition-transform duration-[900ms] ease-[cubic-bezier(.65,0,.25,1)]" : ""
+            }`}
+            style={{ transform: `translateX(calc(${-index} * 100% / var(--per)))` }}
+            onTransitionEnd={(e) => {
+              if (e.target !== e.currentTarget) return;
+              if (index >= COUNT) {
+                setAnimate(false);
+                setIndex(index - COUNT);
+              }
+            }}
+          >
+            {slides.map((c, i) => {
+              const clone = i >= COUNT;
+              return (
+                <div
+                  key={i}
+                  className="flex shrink-0 basis-[calc(100%/var(--per))] items-end justify-center px-4 pb-10 pt-4 sm:pb-16 md:px-5"
+                  aria-hidden={clone || undefined}
+                >
+                  <button
+                    type="button"
+                    tabIndex={clone ? -1 : 0}
+                    onClick={() => openOrder({ mode: "custom" })}
+                    aria-label="Order a custom cake like this"
+                    className="group relative cursor-pointer"
+                  >
+                    <span className="contact-shadow absolute inset-x-[10%] -bottom-[4%] h-[8%] transition-transform duration-700 group-hover:scale-x-90" />
+                    <span className="block transition-transform duration-700 ease-[cubic-bezier(.2,.75,.2,1)] group-hover:-translate-y-2.5">
+                      <span
+                        className="product-shadow relative block h-[clamp(300px,82vw,430px)] animate-float md:h-[clamp(250px,30vw,390px)]"
+                        style={{ aspectRatio: `${c.w} / ${c.h}`, animationDelay: `${(i % COUNT) * -1.6}s` }}
+                      >
+                        {/* tinted twin, offset behind the photo */}
+                        <span className={`absolute inset-0 translate-x-[5%] translate-y-[3.5%] ${c.shape} ${c.tint}`} />
+                        <span className={`absolute inset-0 overflow-hidden ${c.shape}`}>
+                          <Image
+                            src={c.src}
+                            alt={clone ? "" : c.alt}
+                            fill
+                            sizes="(max-width: 767px) 80vw, 340px"
+                            {...(i === 0 ? { preload: true } : { loading: "eager" as const })}
+                            className="object-cover"
+                          />
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Dots */}
+        <div className="relative -mt-4 flex justify-center gap-2 pb-8 sm:-mt-8 sm:pb-14">
           {heroCakes.map((c, i) => (
             <button
               key={c.src}
               type="button"
-              onClick={() => openOrder({ mode: "custom" })}
-              aria-label="Order a custom cake like this"
-              className={`group relative shrink-0 cursor-pointer ${c.className}`}
-            >
-              <span className="load-rise block" style={{ "--d": `${650 + c.delay * 140}ms` } as CSSProperties}>
-                <span className="contact-shadow absolute inset-x-[10%] -bottom-[4%] h-[8%] transition-transform duration-700 group-hover:scale-x-90" />
-                <span className="block transition-transform duration-700 ease-[cubic-bezier(.2,.75,.2,1)] group-hover:-translate-y-2.5">
-                  <span
-                    className="product-shadow relative block animate-float"
-                    style={{ aspectRatio: `${c.w} / ${c.h}`, animationDelay: `${i * -1.6}s` }}
-                  >
-                    {/* tinted twin, offset behind the photo */}
-                    <span className={`absolute inset-0 translate-x-[5%] translate-y-[3.5%] ${c.shape} ${c.tint}`} />
-                    <span className={`absolute inset-0 overflow-hidden ${c.shape}`}>
-                      <Image
-                        src={c.src}
-                        alt={c.alt}
-                        fill
-                        sizes={c.sizes}
-                        {...(c.delay === 0 ? { preload: true } : { loading: "eager" as const })}
-                        className="object-cover"
-                      />
-                    </span>
-                  </span>
-                </span>
-              </span>
-            </button>
+              onClick={() => {
+                setAnimate(true);
+                setIndex(i);
+              }}
+              aria-label={`Show cake ${i + 1} of ${COUNT}`}
+              aria-current={index % COUNT === i}
+              className={`relative h-1.5 rounded-full transition-all duration-500 after:absolute after:-inset-x-1.5 after:-inset-y-4 after:content-[''] ${
+                index % COUNT === i ? "w-7 bg-ink" : "w-1.5 bg-ink/25 hover:bg-ink/50"
+              }`}
+            />
           ))}
         </div>
       </div>
