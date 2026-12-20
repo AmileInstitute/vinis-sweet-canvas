@@ -112,6 +112,17 @@ export function Footer() {
         <div className="flex flex-col gap-1.5 border-t border-cream/10 py-6 text-xs sm:gap-3 sm:py-8 text-cream/45 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 {site.name}. All rights reserved.</p>
           <p>HSE notified home kitchen · Made with love in Ireland</p>
+          <p>
+            Designed &amp; built by{" "}
+            <a
+              href="https://www.marketingpulse.in/"
+              target="_blank"
+              rel="noopener"
+              className="link-draw pb-0.5 text-cream/70 transition hover:text-cream"
+            >
+              Marketing Pulse
+            </a>
+          </p>
         </div>
       </div>
 
